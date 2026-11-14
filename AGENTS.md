@@ -4,7 +4,7 @@ Orientierung für KI-Agenten und Mitwirkende an diesem Repository. Workspace-wei
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
-**Stand 2026-11-13: Version 0.1.0 veröffentlicht** (Tag `0.1.0` auf Forgejo und GitHub, Release mit `main.js`, `manifest.json`, `styles.css`, Zip und Prüfsummen). Das GitHub-Repo ist noch privat; Öffentlich-Stellen, Topics und Erst-Einreichung im Store liegen bei Johannes (Handover). GUI-Smoke gegen Obsidian 1.15.1: 47 grün, 0 rot, 1 übersprungen von 48 Punkten (Messung in `docs/SMOKE.md`); Nutzer-Doku nach Diátaxis unter `docs/` (Index `docs/README.md`).
+**Stand 2026-11-14:** Version 0.1.0 ist veröffentlicht (Tag `0.1.0`, Repo öffentlich); die Erst-Einreichung im Store liegt bei Johannes (Handover). Auf `main`, nicht released (Welle 34): `t`/`tn` über das Kit-`t` mit positionalen Platzhaltern, Planung mit Pausen, Abbruch und eigener Fortschritts-Phase. Release 0.2 wartet auf Johannes. GUI-Smoke 47/0/1 von 48 (`docs/SMOKE.md`, dort auch: zwei Fortschritts-Phasen zeigen nie denselben Text); Nutzer-Doku unter `docs/`.
 
 ## Project character
 
