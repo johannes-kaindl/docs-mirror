@@ -103,7 +103,18 @@ export function createRunner(deps: RunnerDeps): Runner {
         if (signal.aborted) throw ABORTED;
       }, { skipPaths });
       const manifest = load.manifest ?? {};
-      const plan = await buildPlan({ scan, manifest, vault: deps.vault, readSource: deps.readSource });
+      // Die Planung liest und hasht vorhandene Dateien auf dem Hauptthread: gleiche Pausen, Abbruchprüfung und
+      // Fortschritt (mit bekannter Gesamtzahl) wie im Scan.
+      let planned = 0;
+      const plannedTotal = scan.files.length + Object.keys(manifest).length;
+      const plan = await buildPlan({
+        scan, manifest, vault: deps.vault, readSource: deps.readSource,
+        step: async () => {
+          planned++;
+          await pacer.tick(() => onProgress?.(planned, plannedTotal));
+          if (signal.aborted) throw ABORTED;
+        },
+      });
       const g = checkGuards(plan, {
         hadManifest: load.manifest !== null,
         manifestSize: Object.keys(manifest).length,

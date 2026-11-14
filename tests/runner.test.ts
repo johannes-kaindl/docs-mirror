@@ -98,9 +98,10 @@ describe("createRunner", () => {
     const w = await c.runner.run("manual", sig(), (d, t) => scan.push([d, t]));
     expect(w.kind).toBe("waiting");
     expect(scan.length).toBeGreaterThan(0);
-    expect(scan.every(([, t]) => t === null)).toBe(true);
-    expect(scan.map(([d]) => d)).toEqual([...scan.map(([d]) => d)].sort((a, b) => a - b));
-    expect(scan.at(-1)![0]).toBe(7);
+    const scanning = scan.filter(([, t]) => t === null);
+    expect(scanning.length).toBeGreaterThan(0);
+    expect(scanning.map(([d]) => d)).toEqual([...scanning.map(([d]) => d)].sort((a, b) => a - b));
+    expect(scanning.at(-1)![0]).toBe(7);
     const run: [number, number | null][] = [];
     const d = await c.runner.execute(new Set(), sig(), (n, t) => run.push([n, t]));
     expect(d.kind).toBe("done");
@@ -324,6 +325,29 @@ describe("createRunner", () => {
     c.scans.onScan = () => ac.abort();
     const r = await c.runner.run("manual", ac.signal);
     expect(r).toMatchObject({ kind: "done", aborted: true });
+    expect(c.state.saves).toEqual([]);
+    expect(ops(c)).toEqual([]);
+    expect(c.runner.pending()).toBeNull();
+  });
+
+  it("Befund 2026-10-31 (Nebenbefund): auch die Planung meldet Fortschritt mit bekannter Gesamtzahl", async () => {
+    const c = ctx({ pace: 0 });
+    const seen: [number, number | null][] = [];
+    const w = await c.runner.run("manual", sig(), (d, t) => seen.push([d, t]));
+    expect(w.kind).toBe("waiting");
+    const plan = seen.filter(([, t]) => t !== null);
+    expect(plan.length).toBeGreaterThan(0);
+    expect(plan.at(-1)).toEqual([3, 3]);
+  });
+
+  it("Abbruch während der Planung (viele vorhandene Dateien ohne Manifest) → aborted, nichts gespeichert, nichts geschrieben", async () => {
+    const c = ctx({ pace: 0 });
+    for (const [p, content] of Object.entries(TREE)) c.vault.put(p, content, 1);
+    const ac = new AbortController();
+    c.onRead = () => ac.abort();
+    const r = await c.runner.run("manual", ac.signal);
+    expect(r).toMatchObject({ kind: "done", aborted: true });
+    expect(c.reads.length).toBe(1);
     expect(c.state.saves).toEqual([]);
     expect(ops(c)).toEqual([]);
     expect(c.runner.pending()).toBeNull();

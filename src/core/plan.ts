@@ -69,8 +69,12 @@ export async function buildPlan(input: {
   manifest: Manifest;
   vault: VaultPort;
   readSource: (path: string) => Promise<Uint8Array>;
+  /** Läuft am Anfang jeder Runde über Quelldatei und Manifest-Eintrag: der Aufrufer gibt dem Hauptthread Luft, meldet
+   *  Fortschritt und bricht ab, indem er wirft. Ohne sie friert ein Plan mit vielen vorhandenen Dateien ohne Manifest
+   *  (Lesen und Hashen) die Oberfläche ein (Befund 2026-10-31). */
+  step?: () => Promise<void>;
 }): Promise<Plan> {
-  const { scan, manifest, vault, readSource } = input;
+  const { scan, manifest, vault, readSource, step } = input;
   const items: PlanItem[] = [];
   const forget: string[] = [];
   let unchecked = 0;
@@ -106,6 +110,7 @@ export async function buildPlan(input: {
   const sourceKeys = new Set(scan.files.map((f) => fold(f.path)));
 
   for (const src of scan.files) {
+    await step?.();
     const path = src.path;
     const old = manifest[path];
     const { exact, other } = lookup(path);
@@ -171,6 +176,7 @@ export async function buildPlan(input: {
   // Manifest-Einträge ohne Quelle: nur bei erreichbarer, nicht leerer Quelle kann etwas entfallen. Ein Eintrag, dessen
   // Faltung zu einer Quelldatei oder einem Kollisionsmitglied gehört (Case-Umbenennung), bleibt unberührt.
   for (const e of Object.values(manifest)) {
+    await step?.();
     const { exact } = lookup(e.path);
     if (exact !== undefined) handled.add(exact);
     const k = fold(e.path);

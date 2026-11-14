@@ -45,6 +45,37 @@ function setup(
 }
 const clsOf = (p: Plan, path: string): PlanClass | undefined => p.items.find((i) => i.path === path)?.cls;
 
+describe("buildPlan: Schritt-Haken (Hauptthread freigeben, Fortschritt, Abbruch)", () => {
+  it("step läuft einmal je Quelldatei und einmal je Manifest-Eintrag", async () => {
+    const v = fakeVault();
+    v.put("a/x.md", "x", 2000);
+    v.put("a/gone.md", "g", 2000);
+    const files = { "a/x.md": { content: "x" }, "a/y.md": { content: "y" } };
+    const manifest = manifestOf(entry("a/x.md", "x"), entry("a/gone.md", "g"));
+    let n = 0;
+    await buildPlan({
+      scan: scanOf(files), manifest, vault: v, readSource: () => Promise.resolve(new Uint8Array()),
+      step: () => { n++; return Promise.resolve(); },
+    });
+    expect(n).toBe(2 + 2);
+  });
+
+  it("wirft step, bricht der Plan ab und liest nichts weiter (Abbruch während der Planung)", async () => {
+    const v = fakeVault();
+    v.put("a/x.md", "x", 2000);
+    v.put("a/y.md", "y", 2000);
+    const reads: string[] = [];
+    const boom = new Error("stop");
+    let n = 0;
+    await expect(buildPlan({
+      scan: scanOf({ "a/x.md": { content: "x" }, "a/y.md": { content: "y" } }), manifest: {}, vault: v,
+      readSource: (p) => { reads.push(p); return Promise.resolve(enc.encode("x")); },
+      step: () => (++n === 2 ? Promise.reject(boom) : Promise.resolve()),
+    })).rejects.toBe(boom);
+    expect(reads).toEqual(["a/x.md"]);
+  });
+});
+
 describe("buildPlan", () => {
   it("neu: Quelle ja, Manifest nein, Vault nein", async () => {
     const c = setup({ "a/docs/x.md": { content: "x" } }, {});
