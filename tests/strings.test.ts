@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLang } from "../src/vendor/kit/i18n";
-import { STRINGS, t, tn } from "../src/i18n/strings";
+import { STRINGS, t, tn, type StringKey } from "../src/i18n/strings";
 
 const placeholders = (s: string): string[] => (s.match(/\{\w+\}/g) ?? []).sort();
 
@@ -59,10 +59,29 @@ describe("strings", () => {
     expect(t("view.syncNow")).toBe("Jetzt synchronisieren");
   });
 
-  it("t ersetzt benannte Platzhalter", () => {
-    expect(t("plan.more", { n: 4 })).toBe("… and 4 more");
+  it("t ersetzt positionale Platzhalter", () => {
+    expect(t("plan.more", 4)).toBe("… and 4 more");
     setLang("de");
-    expect(t("plan.more", { n: 4 })).toBe("… und 4 weitere");
+    expect(t("plan.more", 4)).toBe("… und 4 weitere");
+  });
+
+  it("Platzhalter sind lückenlos positional und jeder Text füllt sich vollständig (EN und DE)", () => {
+    for (const lang of ["en", "de"] as const) {
+      setLang(lang);
+      for (const [key, raw] of Object.entries(STRINGS[lang])) {
+        const idx = (raw.match(/\{(\d+)\}/g) ?? []).map((m) => Number(m.slice(1, -1)));
+        const count = idx.length === 0 ? 0 : Math.max(...idx) + 1;
+        expect([...new Set(idx)].sort(), `${lang}: ${key}`).toEqual(Array.from({ length: count }, (_, i) => i));
+        const filled = t(key as StringKey, ...Array.from({ length: count }, (_, i) => `v${i}`));
+        expect(filled, `${lang}: ${key}`).not.toMatch(/\{\w+\}/);
+      }
+    }
+  });
+
+  it("Zählform mit Zusatz-Platzhalter: {0} ist die Zahl, {1} die Liste", () => {
+    expect(tn("settings.patternsInvalid", 2, "a, b")).toBe("2 lines could not be read and are ignored: a, b");
+    setLang("de");
+    expect(tn("settings.patternsInvalid", 1, "x")).toBe("1 Zeile ließ sich nicht lesen und wird ignoriert: x");
   });
 
   it("tn wählt .one bei genau 1 und sonst .many", () => {

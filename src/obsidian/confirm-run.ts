@@ -16,7 +16,7 @@ export function confirmRun(app: App, reasons: ConfirmReason[], plan: Plan, overw
   const message = [...guardTexts(reasons)];
   for (const cls of COUNTED) if (plan.counts[cls] > 0) message.push(tn(`plan.${cls}`, plan.counts[cls]));
   const sep = getLang() === "de" ? "," : ".";
-  message.push(t("plan.mirrorSize", { size: formatBytes(plan.mirrorBytes, { decimalSeparator: sep }) }));
+  message.push(t("plan.mirrorSize", formatBytes(plan.mirrorBytes, { decimalSeparator: sep })));
   if (overwriteCount > 0) message.push(tn("confirm.overwrite", overwriteCount));
   return confirmAction(app, {
     title: t("confirm.title"),

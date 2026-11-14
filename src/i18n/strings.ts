@@ -1,8 +1,8 @@
-import { getLang } from "../vendor/kit/i18n";
+import { defineStrings, t as kitT } from "../vendor/kit/i18n";
 
 /**
  * Alle Nutzertexte (UI-STANDARD §10). EN ist kanonisch, DE vollständig; die Schlüsselmengen
- * und Platzhalter prüft tests/strings.test.ts. Platzhalter sind benannt: {n}, {reason}, …
+ * und Platzhalter prüft tests/strings.test.ts. Platzhalter sind positional ({0}, {1}, …), wie im Kit-`t`.
  * Zählformen: `<base>.one` bei genau 1, sonst `<base>.many`; `tn` wählt die Form.
  */
 export const STRINGS = {
@@ -15,34 +15,34 @@ export const STRINGS = {
     "status.error": "Error",
     "status.current": "Up to date",
 
-    "plan.new.one": "{n} new file",
-    "plan.new.many": "{n} new files",
-    "plan.changed.one": "{n} changed file",
-    "plan.changed.many": "{n} changed files",
-    "plan.unchanged.one": "{n} unchanged file",
-    "plan.unchanged.many": "{n} unchanged files",
-    "plan.delete.one": "{n} file to delete",
-    "plan.delete.many": "{n} files to delete",
-    "plan.vault-modified.one": "{n} file edited in the vault",
-    "plan.vault-modified.many": "{n} files edited in the vault",
-    "plan.conflict.one": "{n} conflict",
-    "plan.conflict.many": "{n} conflicts",
-    "plan.vault-only.one": "{n} file only in the vault",
-    "plan.vault-only.many": "{n} files only in the vault",
+    "plan.new.one": "{0} new file",
+    "plan.new.many": "{0} new files",
+    "plan.changed.one": "{0} changed file",
+    "plan.changed.many": "{0} changed files",
+    "plan.unchanged.one": "{0} unchanged file",
+    "plan.unchanged.many": "{0} unchanged files",
+    "plan.delete.one": "{0} file to delete",
+    "plan.delete.many": "{0} files to delete",
+    "plan.vault-modified.one": "{0} file edited in the vault",
+    "plan.vault-modified.many": "{0} files edited in the vault",
+    "plan.conflict.one": "{0} conflict",
+    "plan.conflict.many": "{0} conflicts",
+    "plan.vault-only.one": "{0} file only in the vault",
+    "plan.vault-only.many": "{0} files only in the vault",
     "plan.hint.vault-only": "Files that exist only in the vault are never touched.",
     "plan.hint.settings-changed": "Settings changed since the last run, or the state of this device is unknown.",
     "plan.hint.vault-modified": "These files are overwritten with the source version.",
     "plan.hint.conflict": "Conflicts are only overwritten if you tick them.",
-    "plan.more": "… and {n} more",
+    "plan.more": "… and {0} more",
     "plan.reason.vault-missing": "Missing in the vault: written again.",
     "plan.reason.type-change": "A folder lies at this path: not overwritten.",
     "plan.reason.case-collision": "Another file differs only in case or Unicode form: not overwritten.",
     "plan.reason.unreadable": "The source file could not be read: not overwritten.",
     "plan.reason.orphan-modified": "Source deleted, edited in the vault: stays in place.",
     "plan.reason.foreign": "Already in the vault and not created by this plugin.",
-    "plan.unchecked.one": "Not checked: {n} file in an unreadable folder",
-    "plan.unchecked.many": "Not checked: {n} files in unreadable folders",
-    "plan.mirrorSize": "The vault would be {size} afterwards",
+    "plan.unchecked.one": "Not checked: {0} file in an unreadable folder",
+    "plan.unchecked.many": "Not checked: {0} files in unreadable folders",
+    "plan.mirrorSize": "The vault would be {0} afterwards",
 
     "count.created": "New",
     "count.updated": "Changed",
@@ -66,24 +66,24 @@ export const STRINGS = {
     "view.notConfiguredDesc": "Set the source root in the settings first, then sync.",
     "view.openSettings": "Open settings",
     "view.lastRun": "Last run",
-    "view.statusAria": "Status: {status}",
-    "view.progress": "{done} of {total} files",
-    "view.scanning": "{done} entries read",
+    "view.statusAria": "Status: {0}",
+    "view.progress": "{0} of {1} files",
+    "view.scanning": "{0} entries read",
     "view.planHeading": "Sync plan",
     "view.overwrite": "Overwrite",
     "view.overwriteAll": "Overwrite all",
     "view.overwriteNone": "Overwrite none",
 
     "confirm.title": "Run the plan?",
-    "confirm.overwrite.one": "{n} file in the vault will be overwritten with the source version.",
-    "confirm.overwrite.many": "{n} files in the vault will be overwritten with the source version.",
+    "confirm.overwrite.one": "{0} file in the vault will be overwritten with the source version.",
+    "confirm.overwrite.many": "{0} files in the vault will be overwritten with the source version.",
 
     "settings.root": "Source root",
     "settings.rootDesc": "The folder whose repositories are mirrored. Each repository's docs folder keeps its path below this root.",
     "settings.patterns": "Folder patterns",
     "settings.patternsDesc": "One pattern per line, relative to the source root, such as **/docs. Matching folders are mirrored with everything below them. Curly braces such as {a,b} are not expanded: they match literally.",
-    "settings.patternsInvalid.one": "{n} line could not be read and is ignored: {list}",
-    "settings.patternsInvalid.many": "{n} lines could not be read and are ignored: {list}",
+    "settings.patternsInvalid.one": "{0} line could not be read and is ignored: {1}",
+    "settings.patternsInvalid.many": "{0} lines could not be read and are ignored: {1}",
     "settings.excludedNames": "Excluded names",
     "settings.excludedNamesDesc": "Folder and file names that are never mirrored, separated by commas.",
     "settings.fileTypes": "File types",
@@ -123,9 +123,9 @@ export const STRINGS = {
     "notice.noPlan": "No plan is waiting for confirmation.",
     "notice.cancelled": "Sync cancelled. Files already written stay in place.",
     "notice.desktopOnly": "Docs Mirror reads the source folder with Node.js and works on desktop only.",
-    "notice.largeManifest": "The sync state of this device has grown to {size}. Narrow the folder patterns to keep it small.",
+    "notice.largeManifest": "The sync state of this device has grown to {0}. Narrow the folder patterns to keep it small.",
     "notice.alreadyRunning": "A sync is already running.",
-    "notice.done": "Sync finished: {changed} changed, {deleted} deleted.",
+    "notice.done": "Sync finished: {0} changed, {1} deleted.",
     "notice.failed": "Sync failed. Nothing was deleted by the failed step.",
     "notice.partial": "Sync finished with errors: some files were skipped.",
   },
@@ -138,34 +138,34 @@ export const STRINGS = {
     "status.error": "Fehler",
     "status.current": "Aktuell",
 
-    "plan.new.one": "{n} neue Datei",
-    "plan.new.many": "{n} neue Dateien",
-    "plan.changed.one": "{n} geänderte Datei",
-    "plan.changed.many": "{n} geänderte Dateien",
-    "plan.unchanged.one": "{n} unveränderte Datei",
-    "plan.unchanged.many": "{n} unveränderte Dateien",
-    "plan.delete.one": "{n} zu löschende Datei",
-    "plan.delete.many": "{n} zu löschende Dateien",
-    "plan.vault-modified.one": "{n} im Vault veränderte Datei",
-    "plan.vault-modified.many": "{n} im Vault veränderte Dateien",
-    "plan.conflict.one": "{n} Konflikt",
-    "plan.conflict.many": "{n} Konflikte",
-    "plan.vault-only.one": "{n} Datei nur im Vault",
-    "plan.vault-only.many": "{n} Dateien nur im Vault",
+    "plan.new.one": "{0} neue Datei",
+    "plan.new.many": "{0} neue Dateien",
+    "plan.changed.one": "{0} geänderte Datei",
+    "plan.changed.many": "{0} geänderte Dateien",
+    "plan.unchanged.one": "{0} unveränderte Datei",
+    "plan.unchanged.many": "{0} unveränderte Dateien",
+    "plan.delete.one": "{0} zu löschende Datei",
+    "plan.delete.many": "{0} zu löschende Dateien",
+    "plan.vault-modified.one": "{0} im Vault veränderte Datei",
+    "plan.vault-modified.many": "{0} im Vault veränderte Dateien",
+    "plan.conflict.one": "{0} Konflikt",
+    "plan.conflict.many": "{0} Konflikte",
+    "plan.vault-only.one": "{0} Datei nur im Vault",
+    "plan.vault-only.many": "{0} Dateien nur im Vault",
     "plan.hint.vault-only": "Dateien, die nur im Vault liegen, werden nie angefasst.",
     "plan.hint.settings-changed": "Die Einstellungen haben sich seit dem letzten Lauf geändert, oder der Stand dieses Geräts ist unbekannt.",
     "plan.hint.vault-modified": "Diese Dateien werden mit der Fassung aus der Quelle überschrieben.",
     "plan.hint.conflict": "Konflikte werden nur überschrieben, wenn du sie ankreuzt.",
-    "plan.more": "… und {n} weitere",
+    "plan.more": "… und {0} weitere",
     "plan.reason.vault-missing": "Im Vault nicht mehr vorhanden: wird neu geschrieben.",
     "plan.reason.type-change": "An diesem Pfad liegt ein Ordner: wird nicht überschrieben.",
     "plan.reason.case-collision": "Eine andere Datei unterscheidet sich nur in Groß- und Kleinschreibung oder Unicode-Form: wird nicht überschrieben.",
     "plan.reason.unreadable": "Die Quelldatei ließ sich nicht lesen: wird nicht überschrieben.",
     "plan.reason.orphan-modified": "Quelle gelöscht, im Vault verändert: bleibt liegen.",
     "plan.reason.foreign": "Liegt schon im Vault und stammt nicht von diesem Plugin.",
-    "plan.unchecked.one": "Nicht geprüft: {n} Datei in einem unlesbaren Ordner",
-    "plan.unchecked.many": "Nicht geprüft: {n} Dateien in unlesbaren Ordnern",
-    "plan.mirrorSize": "Der Vault wäre danach {size} groß",
+    "plan.unchecked.one": "Nicht geprüft: {0} Datei in einem unlesbaren Ordner",
+    "plan.unchecked.many": "Nicht geprüft: {0} Dateien in unlesbaren Ordnern",
+    "plan.mirrorSize": "Der Vault wäre danach {0} groß",
 
     "count.created": "Neu",
     "count.updated": "Geändert",
@@ -189,24 +189,24 @@ export const STRINGS = {
     "view.notConfiguredDesc": "Lege zuerst den Quellordner in den Einstellungen fest, dann synchronisiere.",
     "view.openSettings": "Einstellungen öffnen",
     "view.lastRun": "Letzter Lauf",
-    "view.statusAria": "Status: {status}",
-    "view.progress": "{done} von {total} Dateien",
-    "view.scanning": "{done} Einträge gelesen",
+    "view.statusAria": "Status: {0}",
+    "view.progress": "{0} von {1} Dateien",
+    "view.scanning": "{0} Einträge gelesen",
     "view.planHeading": "Sync-Plan",
     "view.overwrite": "Überschreiben",
     "view.overwriteAll": "Alle überschreiben",
     "view.overwriteNone": "Keine überschreiben",
 
     "confirm.title": "Plan ausführen?",
-    "confirm.overwrite.one": "{n} Datei im Vault wird mit der Fassung aus der Quelle überschrieben.",
-    "confirm.overwrite.many": "{n} Dateien im Vault werden mit der Fassung aus der Quelle überschrieben.",
+    "confirm.overwrite.one": "{0} Datei im Vault wird mit der Fassung aus der Quelle überschrieben.",
+    "confirm.overwrite.many": "{0} Dateien im Vault werden mit der Fassung aus der Quelle überschrieben.",
 
     "settings.root": "Quellordner",
     "settings.rootDesc": "Der Ordner, dessen Repositories gespiegelt werden. Der docs-Ordner jedes Repositories behält seinen Pfad unter diesem Ordner.",
     "settings.patterns": "Ordnermuster",
     "settings.patternsDesc": "Ein Muster je Zeile, relativ zum Quellordner, zum Beispiel **/docs. Passende Ordner werden mit allem darunter gespiegelt. Geschweifte Klammern wie {a,b} werden nicht aufgelöst, sie gelten wörtlich.",
-    "settings.patternsInvalid.one": "{n} Zeile ließ sich nicht lesen und wird ignoriert: {list}",
-    "settings.patternsInvalid.many": "{n} Zeilen ließen sich nicht lesen und werden ignoriert: {list}",
+    "settings.patternsInvalid.one": "{0} Zeile ließ sich nicht lesen und wird ignoriert: {1}",
+    "settings.patternsInvalid.many": "{0} Zeilen ließen sich nicht lesen und werden ignoriert: {1}",
     "settings.excludedNames": "Ausgeschlossene Namen",
     "settings.excludedNamesDesc": "Ordner- und Dateinamen, die nie gespiegelt werden, durch Komma getrennt.",
     "settings.fileTypes": "Dateitypen",
@@ -246,9 +246,9 @@ export const STRINGS = {
     "notice.noPlan": "Es wartet kein Plan auf Bestätigung.",
     "notice.cancelled": "Lauf abgebrochen. Bereits geschriebene Dateien bleiben liegen.",
     "notice.desktopOnly": "Docs Mirror liest den Quellordner mit Node.js und läuft nur auf dem Desktop.",
-    "notice.largeManifest": "Der Sync-Stand dieses Geräts ist auf {size} gewachsen. Verenge die Ordnermuster, damit er klein bleibt.",
+    "notice.largeManifest": "Der Sync-Stand dieses Geräts ist auf {0} gewachsen. Verenge die Ordnermuster, damit er klein bleibt.",
     "notice.alreadyRunning": "Ein Lauf läuft bereits.",
-    "notice.done": "Lauf fertig: {changed} geändert, {deleted} gelöscht.",
+    "notice.done": "Lauf fertig: {0} geändert, {1} gelöscht.",
     "notice.failed": "Lauf fehlgeschlagen. Der fehlgeschlagene Schritt hat nichts gelöscht.",
     "notice.partial": "Lauf mit Fehlern beendet: Einige Dateien wurden übersprungen.",
   },
@@ -259,25 +259,15 @@ export type StringKey = keyof typeof STRINGS.en;
 /** Basis-Schlüssel aller Zählformen (ohne `.one`/`.many`). */
 export type PluralKey = StringKey extends infer K ? (K extends `${infer B}.one` ? B : never) : never;
 
-type Vars = Record<string, string | number>;
+// Läuft beim ersten Import dieses Moduls und damit vor jedem `t`.
+defineStrings(STRINGS);
 
-function fill(raw: string, vars: Vars): string {
-  return raw.replace(/\{(\w+)\}/g, (match, name: string) =>
-    Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match,
-  );
+/** Typisierter Zugang zum Kit-`t`: der Schlüssel muss in `STRINGS` stehen; `{0}`, `{1}` … kommen aus `args`. */
+export function t(key: StringKey, ...args: (string | number)[]): string {
+  return kitT(key, ...args);
 }
 
-function lookup(key: string): string {
-  const dict: Record<string, string> = STRINGS[getLang()];
-  return dict[key] ?? (STRINGS.en as Record<string, string>)[key] ?? key;
-}
-
-/** Übersetzt `key` in der Sprache des Kits; benannte Platzhalter `{name}` kommen aus `vars`. */
-export function t(key: StringKey, vars: Vars = {}): string {
-  return fill(lookup(key), vars);
-}
-
-/** Zählform: `<base>.one` bei genau 1, sonst `<base>.many`; `{n}` ist immer die Zahl. */
-export function tn(base: PluralKey, n: number, vars: Vars = {}): string {
-  return fill(lookup(n === 1 ? `${base}.one` : `${base}.many`), { ...vars, n });
+/** Zählform: `<base>.one` bei genau 1, sonst `<base>.many`; `{0}` ist immer die Zahl, weitere Platzhalter folgen aus `args`. */
+export function tn(base: PluralKey, n: number, ...args: (string | number)[]): string {
+  return kitT(n === 1 ? `${base}.one` : `${base}.many`, n, ...args);
 }

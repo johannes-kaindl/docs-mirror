@@ -156,7 +156,7 @@ export class DocsMirrorSettingTab extends PluginSettingTab {
       note: () => {
         if (key !== "patterns") return null;
         const bad = parsePatterns(this.host.settings.patterns.join("\n")).invalid;
-        return bad.length === 0 ? null : { text: tn("settings.patternsInvalid", bad.length, { list: bad.join(", ") }), kind: "warning" };
+        return bad.length === 0 ? null : { text: tn("settings.patternsInvalid", bad.length, bad.join(", ")), kind: "warning" };
       },
       commit: async (text) => {
         // Ordnermuster: ein Muster je Zeile (ein Komma gehört zum Muster); Namen und Dateitypen: Zeilen oder Kommas.

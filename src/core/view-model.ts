@@ -141,7 +141,7 @@ function groupOf(cls: PlanClass, items: PlanItem[]): ViewGroup {
     hint: hintKey === undefined ? null : t(hintKey),
     paths: shown.map((i) => i.path),
     rows: shown.map(rowOf),
-    more: rest > 0 ? t("plan.more", { n: rest }) : null,
+    more: rest > 0 ? t("plan.more", rest) : null,
   };
 }
 
@@ -154,7 +154,7 @@ function planParts(plan: Plan): { groups: ViewGroup[]; notes: string[] } {
   const notes: string[] = [];
   if (plan.unchecked > 0) notes.push(tn("plan.unchecked", plan.unchecked));
   const sep = getLang() === "de" ? "," : ".";
-  notes.push(t("plan.mirrorSize", { size: formatBytes(plan.mirrorBytes, { decimalSeparator: sep }) }));
+  notes.push(t("plan.mirrorSize", formatBytes(plan.mirrorBytes, { decimalSeparator: sep })));
   return { groups, notes };
 }
 
@@ -176,7 +176,7 @@ export function buildViewModel(input: ViewModelInput, fmt: { time(ms: number): s
   return {
     status: input.status,
     statusText,
-    statusAria: t("view.statusAria", { status: statusText }),
+    statusAria: t("view.statusAria", statusText),
     statusIcon: look.icon,
     statusClass: look.cls,
     lastRun: last === null ? null : `${t("view.lastRun")}: ${fmt.time(last.at)}`,
@@ -195,6 +195,6 @@ export function buildViewModel(input: ViewModelInput, fmt: { time(ms: number): s
     primaryLabel: t(act.label),
     secondary: act.secondary,
     progress,
-    progressText: progress === null ? null : progress.total === null ? t("view.scanning", { done: progress.done }) : t("view.progress", { done: progress.done, total: progress.total }),
+    progressText: progress === null ? null : progress.total === null ? t("view.scanning", progress.done) : t("view.progress", progress.done, progress.total),
   };
 }

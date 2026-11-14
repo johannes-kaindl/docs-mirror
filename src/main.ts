@@ -307,7 +307,7 @@ export default class DocsMirrorPlugin extends Plugin implements DocsMirrorHost, 
         if (!outcome.info.ok) new Notice(t(outcome.info.error === "notice.partial" ? "notice.partial" : "notice.failed"));
         else if (manual) {
           const c = outcome.info.counts;
-          new Notice(t("notice.done", { changed: c.created + c.updated + c.overwritten, deleted: c.deleted }));
+          new Notice(t("notice.done", c.created + c.updated + c.overwritten, c.deleted));
         }
         return;
       }
@@ -331,7 +331,7 @@ export default class DocsMirrorPlugin extends Plugin implements DocsMirrorHost, 
   private warnLarge(bytes: number): void {
     if (this.warnedLarge) return;
     this.warnedLarge = true;
-    new Notice(t("notice.largeManifest", { size: formatBytes(bytes, { decimalSeparator: getLang() === "de" ? "," : "." }) }));
+    new Notice(t("notice.largeManifest", formatBytes(bytes, { decimalSeparator: getLang() === "de" ? "," : "." })));
   }
 }
 
