@@ -103,6 +103,9 @@ describe("buildViewModel: letzter Lauf, Zähler, Fortschritt", () => {
     const m = vm({ status: "running", progress: { done: 1234, total: null } });
     expect(m.progress).toEqual({ done: 1234, total: null });
     expect(m.progressText).toBe("1234 entries read");
+    const cmp = vm({ status: "running", progress: { done: 12, total: 40, phase: "plan" } });
+    expect(cmp.progressText).toBe("Comparing files: 12 of 40");
+    expect(cmp.progressText).not.toMatch(/\d+ of \d+ files/);
     expect(vm({ status: "current", progress: { done: 5, total: null } }).progressText).toBeNull();
   });
 });

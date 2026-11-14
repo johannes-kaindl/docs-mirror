@@ -332,12 +332,14 @@ describe("createRunner", () => {
 
   it("Befund 2026-10-31 (Nebenbefund): auch die Planung meldet Fortschritt mit bekannter Gesamtzahl", async () => {
     const c = ctx({ pace: 0 });
-    const seen: [number, number | null][] = [];
-    const w = await c.runner.run("manual", sig(), (d, t) => seen.push([d, t]));
+    const seen: [number, number | null, string | undefined][] = [];
+    const w = await c.runner.run("manual", sig(), (d, t, ph) => seen.push([d, t, ph]));
     expect(w.kind).toBe("waiting");
     const plan = seen.filter(([, t]) => t !== null);
     expect(plan.length).toBeGreaterThan(0);
-    expect(plan.at(-1)).toEqual([3, 3]);
+    expect(plan.every(([, , ph]) => ph === "plan")).toBe(true);
+    expect(seen.filter(([, t]) => t === null).every(([, , ph]) => ph === undefined)).toBe(true);
+    expect(plan.at(-1)).toEqual([3, 3, "plan"]);
   });
 
   it("Abbruch während der Planung (viele vorhandene Dateien ohne Manifest) → aborted, nichts gespeichert, nichts geschrieben", async () => {

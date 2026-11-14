@@ -40,7 +40,8 @@ export type RunOutcome =
   | { kind: "done"; info: RunInfo; aborted: boolean };
 
 /** `total` ist `null`, solange der Scan läuft: gezählt werden gelesene Einträge, die Gesamtzahl steht erst nach dem Plan fest. */
-export type Progress = (done: number, total: number | null) => void;
+/** `phase` ist `"plan"` beim Vergleichen von Quelle, Manifest und Vault (Gesamtzahl bekannt); ohne Angabe: Scan (`total` `null`) oder Schreiben. */
+export type Progress = (done: number, total: number | null, phase?: "plan") => void;
 
 export interface Runner {
   run(mode: "manual" | "startup", signal: AbortSignal, onProgress?: Progress): Promise<RunOutcome>;
@@ -111,7 +112,7 @@ export function createRunner(deps: RunnerDeps): Runner {
         scan, manifest, vault: deps.vault, readSource: deps.readSource,
         step: async () => {
           planned++;
-          await pacer.tick(() => onProgress?.(planned, plannedTotal));
+          await pacer.tick(() => onProgress?.(planned, plannedTotal, "plan"));
           if (signal.aborted) throw ABORTED;
         },
       });

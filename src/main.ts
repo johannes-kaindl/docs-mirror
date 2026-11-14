@@ -2,9 +2,9 @@ import { FileSystemAdapter, Notice, Platform, Plugin, getLanguage } from "obsidi
 import { t } from "./i18n/strings";
 import type { ConfirmReason } from "./core/guards";
 import { statusOf, type RunInfo } from "./core/run-info";
-import { createRunner, type Runner, type RunnerDeps, type RunOutcome } from "./core/runner";
+import { createRunner, type Progress, type Runner, type RunnerDeps, type RunOutcome } from "./core/runner";
 import { loadSettings, validateRoot, type DocsMirrorSettings, type RootCheck } from "./core/settings";
-import { buildViewModel, isOverwritable, type ViewModel } from "./core/view-model";
+import { buildViewModel, isOverwritable, type RunProgress, type ViewModel } from "./core/view-model";
 import { confirmRun } from "./obsidian/confirm-run";
 import { createDeviceState } from "./obsidian/device-state";
 import { DocsMirrorSettingTab, type SettingsHost } from "./obsidian/settings-tab";
@@ -64,7 +64,7 @@ export default class DocsMirrorPlugin extends Plugin implements DocsMirrorHost, 
   private last: RunInfo | null = null;
   private running = false;
   private confirming = false;
-  private progress: { done: number; total: number | null } | null = null;
+  private progress: RunProgress | null = null;
   private waitingReasons: ConfirmReason[] = [];
   private abort: AbortController | null = null;
   private runSource: ReturnType<typeof createSourcePort> | null = null;
@@ -240,7 +240,7 @@ export default class DocsMirrorPlugin extends Plugin implements DocsMirrorHost, 
 
   /* ── Läufe ──────────────────────────────────────────────── */
 
-  private async perform(mode: "manual" | "startup", start: (signal: AbortSignal, onProgress: (done: number, total: number | null) => void) => Promise<RunOutcome>): Promise<void> {
+  private async perform(mode: "manual" | "startup", start: (signal: AbortSignal, onProgress: Progress) => Promise<RunOutcome>): Promise<void> {
     if (this.unloaded) return;
     if (!Platform.isDesktopApp) {
       if (mode === "manual") new Notice(t("notice.desktopOnly"));
@@ -257,8 +257,8 @@ export default class DocsMirrorPlugin extends Plugin implements DocsMirrorHost, 
     this.progress = null;
     this.notify();
     try {
-      const outcome = await start(controller.signal, (done, total) => {
-        this.progress = { done, total };
+      const outcome = await start(controller.signal, (done, total, phase) => {
+        this.progress = phase === undefined ? { done, total } : { done, total, phase };
         this.notify();
       });
       await this.settleOutcome(outcome, mode);

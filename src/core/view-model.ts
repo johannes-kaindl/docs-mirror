@@ -60,15 +60,18 @@ export interface ViewModel {
   primaryLabel: string;
   /** Zweiter Knopf neben „Plan ausführen“: neu planen. */
   secondary: "sync" | null;
-  progress: { done: number; total: number | null } | null;
+  progress: RunProgress | null;
   progressText: string | null;
 }
+
+/** Fortschritt eines Laufs: Scan (`total` `null`), Vergleich (`phase` `"plan"`) oder Schreiben. */
+export interface RunProgress { done: number; total: number | null; phase?: "plan" }
 
 export interface ViewModelInput {
   status: RunStatus;
   last: RunInfo | null;
   plan: Plan | null;
-  progress: { done: number; total: number | null } | null;
+  progress: RunProgress | null;
   waiting: boolean;
   reasons?: ConfirmReason[];
 }
@@ -195,6 +198,6 @@ export function buildViewModel(input: ViewModelInput, fmt: { time(ms: number): s
     primaryLabel: t(act.label),
     secondary: act.secondary,
     progress,
-    progressText: progress === null ? null : progress.total === null ? t("view.scanning", progress.done) : t("view.progress", progress.done, progress.total),
+    progressText: progress === null ? null : progress.phase === "plan" && progress.total !== null ? t("view.comparing", progress.done, progress.total) : progress.total === null ? t("view.scanning", progress.done) : t("view.progress", progress.done, progress.total),
   };
 }

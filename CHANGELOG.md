@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The comparison before a run (source, record and vault) no longer blocks the interface: it pauses regularly, shows "Comparing files: n of total" in the status line, and the cancel button works during it. This matters most when many files already exist in the vault and this device has no record yet, for example on a second computer.
+
 ## [0.1.0] — 2026-11-12
 
 First version.
