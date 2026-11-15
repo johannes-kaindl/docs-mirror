@@ -1,7 +1,7 @@
 {
   "sources": {
-    "obsidian-kit": { "ref": "0.73.0" },
-    "code-kit": { "ref": "0.44.0" }
+    "obsidian-kit": { "ref": "0.92.0" },
+    "code-kit": { "ref": "0.73.0" }
   },
   "targets": [
     {
@@ -11,10 +11,16 @@
       "modules": ["settings", "i18n", "ignore", "sha256", "cooperative-yield", "busy-guard", "format-bytes", "rel-path", "fold-case", "split-list"]
     },
     {
+      "dir": "src/vendor/kit",
+      "source": "code-kit",
+      "from": "src/ts/web",
+      "modules": ["macrotask-pause"]
+    },
+    {
       "dir": "src/vendor/kit-obsidian",
       "source": "obsidian-kit",
       "from": "src/obsidian",
-      "modules": ["help-setting", "settings_walker", "confirm", "folder-suggest"]
+      "modules": ["help-setting", "settings_walker", "setting-body-host", "confirm", "folder-suggest"]
     },
     {
       "dir": "tests/vendor/kit",

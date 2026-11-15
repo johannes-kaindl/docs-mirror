@@ -14,33 +14,10 @@ import { createVaultPort } from "./obsidian/vault-io";
 import { activateView, DocsMirrorView, VIEW_TYPE_DOCS_MIRROR, type DocsMirrorHost } from "./obsidian/view";
 import { formatBytes } from "./vendor/kit/format-bytes";
 import { getLang, pickLang, setLang } from "./vendor/kit/i18n";
+import { createMacrotaskPause } from "./vendor/kit/macrotask-pause";
 
 /** Wartezeit nach `onLayoutReady`, bevor der Startlauf beginnt: der Vault-Start bleibt davon unberührt. */
 const STARTUP_DELAY_MS = 2000;
-
-/** Makrotask-Pause ohne Zeitgeber. Chromium drosselt `window.setTimeout` in einem verdeckten Fenster (Sekunden bis eine Minute je Aufruf);
- *  eine Pause über den Zeitgeber kann dann jede Runde des Scans zur Wartezeit machen, weil das Zeittor nach einer langen Pause sofort wieder
- *  fällig ist (Befund 2026-10-31). Eine Nachricht auf einem `MessageChannel` ist ein eigener Makrotask, den keine Drosselung verzögert; die
- *  Oberfläche kommt dazwischen trotzdem zum Zug. Ein Kanal je Plugin, `close` löst offene Pausen auf. */
-function createMacrotaskPause(): { pause: () => Promise<void>; close: () => void } {
-  let channel: MessageChannel | null = null;
-  const waiting: (() => void)[] = [];
-  return {
-    pause: () => new Promise<void>((resolve) => {
-      if (channel === null) {
-        channel = new MessageChannel();
-        channel.port1.onmessage = () => { waiting.shift()?.(); };
-      }
-      waiting.push(resolve);
-      channel.port2.postMessage(null);
-    }),
-    close: () => {
-      channel?.port1.close();
-      channel = null;
-      for (const resolve of waiting.splice(0)) resolve();
-    },
-  };
-}
 
 function rawLanguage(): string | null {
   try { return getLanguage(); } catch { return null; }

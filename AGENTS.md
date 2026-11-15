@@ -34,7 +34,7 @@ src/obsidian/               einzige Stellen mit Vault- und Quellzugriff
   settings-tab.ts           Einstellungen (deklarativ, Kit-Walker als Fallback)
   confirm-run.ts            Bestätigung über den Kit-Dialog
 src/i18n/strings.ts         alle Texte, EN kanonisch, DE vollständig
-src/vendor/kit/, src/vendor/kit-obsidian/   Snapshots aus obsidian-kit 0.73.0 und code-kit 0.44.0 (je VENDOR.json), nie von Hand
+src/vendor/kit/, src/vendor/kit-obsidian/   Snapshots aus obsidian-kit 0.92.0 und code-kit 0.73.0 (je VENDOR.json), nie von Hand
 fixtures/source, fixtures/vault   Quelle und Vault für den GUI-Smoke
 scripts/gui-smoke.ts        CDP-Treiber gegen eine Zweitinstanz (Rezept im Dateikopf)
 scripts/probe-adapter.ts    Adapter-Messung (docs/ADAPTER-MESSUNG.md)
