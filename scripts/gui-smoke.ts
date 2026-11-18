@@ -16,16 +16,8 @@
  *
  * ## Zweitinstanz (eigenes Profil, eigener Port — NICHT die reguläre Instanz anfassen)
  *
- *   echo "$STAGING_VAULTS_DIR"                                          # muss gesetzt sein
- *   npm run build && npm run smoke:gui -- --setup
- *   UD=/tmp/obs-test-docs-mirror-smoke; mkdir -p "$UD"
- *   lsof -nP -iTCP:9392 -sTCP:LISTEN && echo "Port belegt — anderen nehmen"; pgrep -f "user-data-dir=$UD" && echo "Profil belegt"
- *   node -e 'const p=process.env.STAGING_VAULTS_DIR+"/docs-mirror";require("fs").writeFileSync(process.argv[1]+"/obsidian.json",JSON.stringify({vaults:{"docs-mirror":{path:p,ts:Date.now(),open:true}},language:"en"}))' "$UD"
- *   cp ~/Library/Application\ Support/obsidian/obsidian-*.asar "$UD"/    # aktuelle Version statt gebündelter
- *   /Applications/Obsidian.app/Contents/MacOS/Obsidian --user-data-dir="$UD" --remote-debugging-port=9392 --lang=en-US &
- *   python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label docs-mirror --intent "GUI-Smoke" --exclusive focus --port 9392 --ttl 900 --warten 540 \
- *     && npm run smoke:gui -- --port 9392 --bilder <ordner>
- *   python3 ~/.claude/hooks/obsidian-cdp-lock.py release --port 9392
+ * Lauf: `tools/obsidian-cdp/messlauf.sh` (Dach, README § Messlauf in einem Aufruf) startet die Zweitinstanz, hält den Lock (`--exclusive focus`, davor, mit `export`)
+ * und räumt auf; das Rezept steht nur dort. Für diesen Treiber: `REPO=docs-mirror PORT=9392` (Port als Vorschlag, jeder freie geht).
  *
  * Prozess der Zweitinstanz je Messlauf neu starten (recycelte Fenster altern, Dach-Regel Welle 11). Ein Lauf stellt den gerätelokalen
  * Zustand des Plugins selbst zurück (localStorage-Schlüssel, Plugin neu laden); `--setup` baut Vault und Quellen neu.
