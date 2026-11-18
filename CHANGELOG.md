@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **The command that opens the sidebar drops the plugin name from its name (UI-STANDARD §11).** The palette shows "Docs Mirror: Open sync sidebar" instead of "Docs Mirror: Open Docs Mirror" (German: "Sync-Seitenleiste öffnen"); the ribbon tooltip of the sync icon reads the same. The command id stays, so bound hotkeys keep working.
 - The comparison before a run (source, record and vault) no longer blocks the interface: it pauses regularly, shows "Comparing files: n of total" in the status line, and the cancel button works during it. This matters most when many files already exist in the vault and this device has no record yet, for example on a second computer.
 
 ## [0.1.0] — 2026-11-12

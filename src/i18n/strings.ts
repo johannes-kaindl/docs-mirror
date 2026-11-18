@@ -112,7 +112,7 @@ export const STRINGS = {
     "settings.helpOpenDocs": "Open documentation",
     "settings.helpReport": "Report an issue",
 
-    "command.open": "Open Docs Mirror",
+    "command.open": "Open sync sidebar",
     "command.syncNow": "Sync docs now",
     "command.showPlan": "Show sync plan",
 
@@ -236,7 +236,7 @@ export const STRINGS = {
     "settings.helpOpenDocs": "Dokumentation öffnen",
     "settings.helpReport": "Problem melden",
 
-    "command.open": "Docs Mirror öffnen",
+    "command.open": "Sync-Seitenleiste öffnen",
     "command.syncNow": "Docs jetzt synchronisieren",
     "command.showPlan": "Sync-Plan anzeigen",
 

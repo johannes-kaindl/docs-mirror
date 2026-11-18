@@ -22,7 +22,7 @@ The root is stored on this device only. Set it again on every computer you mirro
 
 ## 4. Confirm the first run
 
-Open the sidebar with the ribbon icon or the command **Open Docs Mirror** (Docs Mirror öffnen), then click **Sync now** (Jetzt synchronisieren).
+Open the sidebar with the ribbon icon or the command **Open sync sidebar** (Sync-Seitenleiste öffnen), then click **Sync now** (Jetzt synchronisieren).
 
 The first run never writes directly. The sidebar shows the **Sync plan** (Sync-Plan) with the new files and the size the vault would have afterwards. Check it and tick any conflict you want to overwrite.
 

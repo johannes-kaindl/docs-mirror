@@ -48,7 +48,7 @@ Für die Ersteinrichtung folge [docs/getting-started.md](https://github.com/joha
 
 1. Aktiviere **Docs Mirror** unter Einstellungen → Community-Plugins.
 2. Öffne die Einstellungen des Plugins und trage unter **Quellordner** den absoluten Pfad deines Quellordners ein. Solange er fehlt, zeigt die Seitenleiste **Nicht eingerichtet**.
-3. Öffne die Seitenleiste über das Ribbon-Symbol oder den Befehl **Docs Mirror öffnen** und klicke **Jetzt synchronisieren**.
+3. Öffne die Seitenleiste über das Ribbon-Symbol oder den Befehl **Sync-Seitenleiste öffnen** und klicke **Jetzt synchronisieren**.
 4. Der erste Lauf schreibt nie direkt. Die Seitenleiste zeigt den Sync-Plan; prüfe ihn, kreuze Konflikte an, die du überschreiben willst, klicke **Plan ausführen** und bestätige im Fenster.
 5. Spätere Läufe gehen ohne Rückfrage durch, solange keiner der fünf Gründe oben zutrifft. Wartet ein Lauf, bleibt er in der Seitenleiste, bis du ihn bestätigst oder abbrichst.
 
@@ -62,7 +62,7 @@ Schritt für Schritt mit den Gründen dahinter (englisch): [Getting started](htt
 
 ### Befehle
 
-- **Docs Mirror öffnen:** öffnet die Seitenleiste. Das Ribbon-Symbol tut dasselbe.
+- **Sync-Seitenleiste öffnen:** öffnet die Seitenleiste. Das Ribbon-Symbol tut dasselbe.
 - **Docs jetzt synchronisieren:** startet einen Lauf. Der Knopf in der Seitenleiste tut dasselbe.
 - **Sync-Plan anzeigen:** öffnet die Seitenleiste mit dem Plan, der auf Bestätigung wartet. Wartet kein Plan, sagt es das. Alle Befehle, Knöpfe und Meldungen (englisch): [docs/reference-commands.md](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-commands.md).
 

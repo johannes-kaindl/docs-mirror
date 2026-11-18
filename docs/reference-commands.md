@@ -8,7 +8,7 @@ Open the command palette to run them. The plugin is desktop-only; on a phone it 
 
 | Command | Does |
 |---|---|
-| **Open Docs Mirror** (Docs Mirror öffnen) | Opens the sidebar and makes it visible, also when the right sidebar is collapsed. The ribbon icon (folder-sync) does the same. |
+| **Open sync sidebar** (Sync-Seitenleiste öffnen) | Opens the sidebar and makes it visible, also when the right sidebar is collapsed. The ribbon icon (folder-sync) does the same. |
 | **Sync docs now** (Docs jetzt synchronisieren) | Scans the source, builds the plan and runs it, or lets it wait for confirmation. The sidebar button **Sync now** does the same. |
 | **Show sync plan** (Sync-Plan anzeigen) | Opens the sidebar with a plan that is already waiting for confirmation. It does not build a plan: if none is waiting, it says "No plan is waiting for confirmation." |
 

@@ -94,9 +94,9 @@ describe("DocsMirrorPlugin: Registrierung", () => {
     await plugin.onload();
     expect(Object.keys((plugin as any).views)).toEqual(["docs-mirror-view"]);
     expect((plugin as any).commands.map((c: any) => [c.id, c.name])).toEqual([
-      ["open", "Open Docs Mirror"], ["sync-now", "Sync docs now"], ["show-plan", "Show sync plan"],
+      ["open", "Open sync sidebar"], ["sync-now", "Sync docs now"], ["show-plan", "Show sync plan"],
     ]);
-    expect(ribbon).toEqual({ icon: "folder-sync", title: "Open Docs Mirror" });
+    expect(ribbon).toEqual({ icon: "folder-sync", title: "Open sync sidebar" });
     expect((plugin as any).settingTabs[0]).toBeInstanceOf(DocsMirrorSettingTab);
   });
 

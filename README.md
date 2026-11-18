@@ -48,7 +48,7 @@ For a first setup, follow [docs/getting-started.md](https://github.com/johannes-
 
 1. Enable **Docs Mirror** in Settings → Community plugins.
 2. Open the plugin's settings and enter the absolute path of your source root under **Source root**. Until it is set, the sidebar shows **Not set up**.
-3. Open the sidebar with the ribbon icon or the command **Open Docs Mirror**, then click **Sync now**.
+3. Open the sidebar with the ribbon icon or the command **Open sync sidebar**, then click **Sync now**.
 4. The first run never writes directly. The sidebar shows the sync plan; check it, tick any conflict you want to overwrite, click **Run plan** and confirm in the dialog.
 5. Later runs go through without a question unless one of the five reasons above applies. If a run waits, it stays in the sidebar until you confirm or cancel it.
 
@@ -62,7 +62,7 @@ Step by step with the reasons behind it: [Getting started](https://github.com/jo
 
 ### Commands
 
-- **Open Docs Mirror:** opens the sidebar. A ribbon icon does the same.
+- **Open sync sidebar:** opens the sidebar. A ribbon icon does the same.
 - **Sync docs now:** runs a sync. The sidebar button does the same.
 - **Show sync plan:** opens the sidebar with a plan that is waiting for confirmation. If no plan is waiting, it says so. All commands, buttons and messages: [docs/reference-commands.md](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-commands.md).
 
