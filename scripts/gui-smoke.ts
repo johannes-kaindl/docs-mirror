@@ -245,7 +245,9 @@ async function warteStatus(cdp: Cdp, text: string, ms = 20000): Promise<boolean>
   return r !== null;
 }
 
-async function warteBis(cdp: Cdp, bedingung: string, ms = 10000, takt = 100): Promise<boolean> {
+/** Wartet im Renderer auf einen Ausdruck (Hülle um `pollUntil`). Heißt nicht `warteBis`: den Namen trägt die Node-seitige Wartefunktion der Brücke
+ *  (`tools/obsidian-cdp/warten.ts`, anderer Vertrag), der Gleichklang war die Falle aus dem Kopf von local-image-generator. */
+async function warteRenderer(cdp: Cdp, bedingung: string, ms = 10000, takt = 100): Promise<boolean> {
   return (await pollUntil<{ ok: boolean }>(cdp, `return (${bedingung}) ? { ok: true } : null;`, ms, takt)) !== null;
 }
 
@@ -269,7 +271,7 @@ async function leseDialog(cdp: Cdp, ms = 5000): Promise<Dialog | null> {
 }
 async function klickeDialogKnopf(cdp: Cdp, text: string): Promise<boolean> {
   const ok = await klick(cdp, `Array.from(document.querySelectorAll(".modal-container .modal-button-container button")).find((b) => (b.textContent || "").trim() === ${q(text)})`);
-  await warteBis(cdp, `!document.querySelector(".modal-container")`, 5000);
+  await warteRenderer(cdp, `!document.querySelector(".modal-container")`, 5000);
   return ok;
 }
 
@@ -334,7 +336,7 @@ async function verbindeTab(cdp: Cdp, port: number): Promise<TabKontext> {
 async function schliesseTab(cdp: Cdp, ctx: TabKontext): Promise<void> {
   if (ctx.fenster) ctx.s.close();
   await schliesseEinstellungen(cdp).catch(() => undefined);
-  await warteBis(cdp, `!document.querySelector(".modal.mod-settings")`, 4000, 200);
+  await warteRenderer(cdp, `!document.querySelector(".modal.mod-settings")`, 4000, 200);
 }
 
 /** Feld im Tab füllen und verlassen, wie ein Nutzer: Fokus, Wert, blur. `blurMitFokus` sagt, ob das Element den Fokus wirklich hatte. */
@@ -357,7 +359,7 @@ async function setzeWurzel(cdp: Cdp, port: number, pfad: string, erwartet = true
   try {
     const f = await fuelleFeld(ctx, "Source root", pfad);
     if (!f.gefunden) throw new Error("Feld „Source root“ nicht im Tab gefunden");
-    const gesetzt = erwartet ? await warteBis(cdp, `${P}.root === ${q(pfad)}`, 4000, 100) : (await sleep(600), true);
+    const gesetzt = erwartet ? await warteRenderer(cdp, `${P}.root === ${q(pfad)}`, 4000, 100) : (await sleep(600), true);
     const notiz = await ctx.s.evaluate<string | null>(`const n = Array.from(document.querySelectorAll(".dmr-field-note"))[0]; return n ? (n.textContent || "") : null;`);
     const root = await cdp.evaluate<string>(`return ${P}.root;`);
     return { root, notiz, ok: gesetzt };
@@ -481,7 +483,7 @@ async function main(): Promise<void> {
     await sleep(500);
     const vorher = await cdp.evaluate<{ collapsed: boolean; leaves: number }>(`return { collapsed: app.workspace.rightSplit.collapsed, leaves: app.workspace.getLeavesOfType("docs-mirror-view").length };`);
     await cdp.evaluate(`app.commands.executeCommandById("docs-mirror:open"); return true;`);
-    const sichtbar = await warteBis(cdp, `(() => { const v = document.querySelector(".dmr-view"); if (!v) return false; const r = v.getBoundingClientRect(); return r.width > 50 && r.height > 50; })()`, 6000, 100);
+    const sichtbar = await warteRenderer(cdp, `(() => { const v = document.querySelector(".dmr-view"); if (!v) return false; const r = v.getBoundingClientRect(); return r.width > 50 && r.height > 50; })()`, 6000, 100);
     const o1 = await cdp.evaluate<{ collapsed: boolean; w: number; h: number; leaves: number }>(`
       const v = document.querySelector(".dmr-view"); const r = v ? v.getBoundingClientRect() : { width: 0, height: 0 };
       return { collapsed: app.workspace.rightSplit.collapsed, w: Math.round(r.width), h: Math.round(r.height), leaves: app.workspace.getLeavesOfType("docs-mirror-view").length };
@@ -548,7 +550,7 @@ async function main(): Promise<void> {
       // blur: genau einmal speichern. Erst eine Änderung (Wurzel), dann derselbe Wert nochmal (kein Speichern).
       await cdp.evaluate(`window.__smoke.saves.root = 0; window.__smoke.saves.data = 0; return true;`);
       const f1 = await fuelleFeld(ctx9, "Source root", MAIN);
-      await warteBis(cdp, `${P}.root === ${q(MAIN)}`, 4000, 100);
+      await warteRenderer(cdp, `${P}.root === ${q(MAIN)}`, 4000, 100);
       await sleep(300);
       const s1 = await cdp.evaluate<{ root: number; data: number; stored: string | null }>(`return { root: window.__smoke.saves.root, data: window.__smoke.saves.data, stored: app.loadLocalStorage(${q(`${PLUGIN_ID}:root`)}) };`);
       await cdp.evaluate(`window.__smoke.saves.root = 0; return true;`);
@@ -884,7 +886,7 @@ async function main(): Promise<void> {
       await warteStatus(cdp, "Up to date", 15000);
       const at0 = await lastAt();
       await klick(cdp, PRIMAER);
-      const gelaufen = await warteBis(cdp, `${P}.last && ${P}.last.at !== ${q(at0)}`, 15000, 100);
+      const gelaufen = await warteRenderer(cdp, `${P}.last && ${P}.last.at !== ${q(at0)}`, 15000, 100);
       const st = await lese(cdp);
       const wartet = await cdp.evaluate<boolean>(`return ${P}.runner.pending() !== null;`);
       return { ok: gelaufen && st.statusText === "Up to date" && !wartet, detail: `Vorlauf ohne Bestätigung: gelaufen=${gelaufen}, Status ${q(st.statusText)}, wartender Plan=${wartet}` };
@@ -1111,7 +1113,7 @@ async function main(): Promise<void> {
         await klick(cdp, PRIMAER);
         const q1Dialog = await leseDialog(cdp);
         await klickeDialogKnopf(cdp, "Run plan");
-        const q1Fertig = await warteBis(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const t = e ? (e.textContent || "").trim() : ""; return t.startsWith("Up to date") || t.startsWith("Error"); })()`, 120000, 200);
+        const q1Fertig = await warteRenderer(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const t = e ? (e.textContent || "").trim() : ""; return t.startsWith("Up to date") || t.startsWith("Error"); })()`, 120000, 200);
         await sleep(500);
         const q1Ansicht = await lese(cdp);
         const nachQ1 = await vaultDateien(cdp);
@@ -1119,7 +1121,7 @@ async function main(): Promise<void> {
         const q1Datei = nachQ1.includes("docs-mirror-q1/q1repo/docs/q1.md");
         const at1 = await lastAt();
         await klick(cdp, PRIMAER);
-        await warteBis(cdp, `${P}.last && ${P}.last.at !== ${q(at1)}`, 60000, 200);
+        await warteRenderer(cdp, `${P}.last && ${P}.last.at !== ${q(at1)}`, 60000, 200);
         const q1Zweit = await cdp.evaluate<{ new: number; upd: number; del: number } | null>(`const c = ${P}.last && ${P}.last.counts; return c ? { new: c.created, upd: c.updated + c.overwritten, del: c.deleted } : null;`);
         const q1Ansicht2 = await lese(cdp);
         const nachQ1b = await vaultDateien(cdp);
@@ -1137,7 +1139,7 @@ async function main(): Promise<void> {
       const w2 = await setzeWurzel(cdp, port, VAULT_DIR);
       await clearNotices(cdp);
       await klick(cdp, PRIMAER);
-      await warteBis(cdp, `Array.from(document.querySelectorAll(".notice")).some((n) => /this vault itself/.test(n.textContent || ""))`, 20000, 100);
+      await warteRenderer(cdp, `Array.from(document.querySelectorAll(".notice")).some((n) => /this vault itself/.test(n.textContent || ""))`, 20000, 100);
       const q2Notice = await notices(cdp);
       const q2Ansicht = await lese(cdp);
       const q2Wartet = await cdp.evaluate<boolean>(`return ${P}.runner.pending() !== null;`);
@@ -1239,7 +1241,7 @@ async function main(): Promise<void> {
       await klick(cdp, PRIMAER);
       const dM = await leseDialog(cdp);
       await klickeDialogKnopf(cdp, "Run plan");
-      const laeuft = await warteBis(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const m = e && (e.textContent || "").match(/(\\d+) of (\\d+) files/); return m && Number(m[1]) >= 30; })()`, 30000, 40);
+      const laeuft = await warteRenderer(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const m = e && (e.textContent || "").match(/(\\d+) of (\\d+) files/); return m && Number(m[1]) >= 30; })()`, 30000, 40);
       const progressText = await cdp.evaluate<string | null>(`const e = document.querySelector(".dmr-status-text"); return e ? (e.textContent || "").trim() : null;`);
       await bild(cdp, "15-lauf-laeuft");
       await cdp.evaluate(`await app.plugins.disablePlugin(${q(PLUGIN_ID)}); return true;`);
@@ -1294,7 +1296,7 @@ async function main(): Promise<void> {
       await klick(cdp, PRIMAER);
       await leseDialog(cdp);
       await klickeDialogKnopf(cdp, "Run plan");
-      const l1 = await warteBis(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const m = e && (e.textContent || "").match(/(\\d+) of (\\d+) files/); return m && Number(m[1]) >= 5; })()`, 30000, 40);
+      const l1 = await warteRenderer(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const m = e && (e.textContent || "").match(/(\\d+) of (\\d+) files/); return m && Number(m[1]) >= 5; })()`, 30000, 40);
       // P: eine Quelldatei wird WÄHREND des Laufs gelöscht, eine andere verlängert. Beide stehen am Ende der Reihenfolge (d9, Pfad-Sortierung)
       // und sind jetzt, bei den ersten Dateien, noch nicht geschrieben: der Lauf trifft sie erst nach der Änderung.
       const P_WEG = "bigrepo/docs/d9/f3999.md"; const P_LANG = "bigrepo/docs/d9/f3849.md"; const P_DANACH = "bigrepo/docs/d9/f3969.md";
@@ -1352,7 +1354,7 @@ async function main(): Promise<void> {
       // O7: Wurzel MITTEN im Lauf wechseln; der Lauf muss den alten Baum zu Ende lesen.
       await cdp.evaluate(`${P}.setRoot(${q(SOLO)}); return true;`);
       const mitten = await cdp.evaluate<{ root: string; running: boolean }>(`return { root: ${P}.root, running: ${P}.running };`);
-      const fertig7 = await warteBis(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const t = e ? (e.textContent || "").trim() : ""; return t.startsWith("Up to date") || t.startsWith("Error"); })()`, 90000, 100);
+      const fertig7 = await warteRenderer(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const t = e ? (e.textContent || "").trim() : ""; return t.startsWith("Up to date") || t.startsWith("Error"); })()`, 90000, 100);
       await sleep(600);
       const nach7 = await vaultDateien(cdp);
       const ans7 = await lese(cdp);
