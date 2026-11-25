@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **The size limits count in megabytes of 1000 × 1000 bytes, the same as the size the plan shows.** The settings field "Largest file" and "Total size limit" used 1024 × 1024, so a limit of 1000 MB read as 1.07 GB in the plan. The unchanged old defaults (5 MiB and 1 GiB) become 5 MB and 1000 MB; a value you set yourself stays as it is in bytes.
+- Kit pins move to obsidian-kit 0.111.0 and code-kit 0.91.1 (before: 0.95.0 and 0.75.0); the store scanner `eslint-plugin-obsidianmd` moves to 0.6.0. Settings are read with `validateSettings` of the kit, folders are made with `ensureDir` (missing parents included), the check of a written temp file compares bytes with `bytesEqual`, file types are read with `splitFileName` (a dot file such as `.md` has no file type and is skipped, as Obsidian does not show it either).
 - **The command that opens the sidebar drops the plugin name from its name (UI-STANDARD §11).** The palette shows "Docs Mirror: Open sync sidebar" instead of "Docs Mirror: Open Docs Mirror" (German: "Sync-Seitenleiste öffnen"); the ribbon tooltip of the sync icon reads the same. The command id stays, so bound hotkeys keep working.
 - The comparison before a run (source, record and vault) no longer blocks the interface: it pauses regularly, shows "Comparing files: n of total" in the status line, and the cancel button works during it. This matters most when many files already exist in the vault and this device has no record yet, for example on a second computer.
 

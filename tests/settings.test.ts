@@ -8,8 +8,8 @@ describe("DEFAULT_SETTINGS", () => {
       excludedNames: ["node_modules", ".git", "dist", "build", "__pycache__", ".venv"],
       extensions: ["md", "canvas", "base", "png", "jpg", "jpeg", "gif", "svg", "webp", "pdf"],
       includeDotFolders: false,
-      maxFileBytes: 5 * 1024 * 1024,
-      maxTotalBytes: 1024 * 1024 * 1024,
+      maxFileBytes: 5 * 1000 * 1000,
+      maxTotalBytes: 1000 * 1000 * 1000,
       deleteThresholdFiles: 20,
       deleteThresholdPercent: 20,
       syncOnStart: false,
@@ -18,6 +18,15 @@ describe("DEFAULT_SETTINGS", () => {
 });
 
 describe("loadSettings", () => {
+  it("schreibt die alten Vorgaben in Basis 1024 auf die neuen um, eigene Werte bleiben", () => {
+    const alt = loadSettings({ maxFileBytes: 5 * 1024 * 1024, maxTotalBytes: 1024 * 1024 * 1024 });
+    expect(alt.maxFileBytes).toBe(5 * 1000 * 1000);
+    expect(alt.maxTotalBytes).toBe(1000 * 1000 * 1000);
+    const eigen = loadSettings({ maxFileBytes: 3 * 1024 * 1024, maxTotalBytes: 123 });
+    expect(eigen.maxFileBytes).toBe(3 * 1024 * 1024);
+    expect(eigen.maxTotalBytes).toBe(123);
+  });
+
   it("undefined liefert die Standardwerte", () => {
     expect(loadSettings(undefined)).toEqual(DEFAULT_SETTINGS);
   });

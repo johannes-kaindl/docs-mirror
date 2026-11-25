@@ -1,32 +1,61 @@
 {
   "sources": {
-    "obsidian-kit": { "ref": "0.95.0" },
-    "code-kit": { "ref": "0.75.0" }
+    "obsidian-kit": {
+      "ref": "0.111.0"
+    },
+    "code-kit": {
+      "ref": "0.91.1"
+    }
   },
   "targets": [
     {
       "dir": "src/vendor/kit",
       "source": "code-kit",
       "from": "src/ts/pure",
-      "modules": ["settings", "i18n", "ignore", "sha256", "cooperative-yield", "busy-guard", "format-bytes", "rel-path", "fold-case", "split-list"]
+      "modules": [
+        "settings",
+        "i18n",
+        "ignore",
+        "sha256",
+        "cooperative-yield",
+        "busy-guard",
+        "format-bytes",
+        "rel-path",
+        "fold-case",
+        "split-list",
+        "ensure-dir",
+        "settings_schema",
+        "num",
+        "bytes-equal"
+      ]
     },
     {
       "dir": "src/vendor/kit",
       "source": "code-kit",
       "from": "src/ts/web",
-      "modules": ["macrotask-pause"]
+      "modules": [
+        "macrotask-pause"
+      ]
     },
     {
       "dir": "src/vendor/kit-obsidian",
       "source": "obsidian-kit",
       "from": "src/obsidian",
-      "modules": ["help-setting", "settings_walker", "setting-body-host", "confirm", "folder-suggest"]
+      "modules": [
+        "help-setting",
+        "settings_walker",
+        "setting-body-host",
+        "confirm",
+        "folder-suggest"
+      ]
     },
     {
       "dir": "tests/vendor/kit",
       "source": "obsidian-kit",
       "from": "src/testing",
-      "modules": ["obsidian-mock"]
+      "modules": [
+        "obsidian-mock"
+      ]
     }
   ]
 }

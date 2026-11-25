@@ -1,12 +1,11 @@
 import { PluginSettingTab, type App, type Plugin, type Setting, type SettingDefinitionItem } from "obsidian";
 import { t, tn, type StringKey } from "../i18n/strings";
-import type { DocsMirrorSettings, RootCheck } from "../core/settings";
+import { MB, type DocsMirrorSettings, type RootCheck } from "../core/settings";
 import { splitList } from "../vendor/kit/split-list";
 import { parsePatterns } from "../vendor/kit/ignore";
 import { githubHelpUrls, helpSettingDefinition, type HelpSettingOptions } from "../vendor/kit-obsidian/help-setting";
 import { renderSettingDefinitions } from "../vendor/kit-obsidian/settings_walker";
 
-const MB = 1024 * 1024;
 /** Obergrenze für Größenfelder: 1 TB; darüber ist es ein Tippfehler. */
 const MAX_BYTES = 1e12;
 const MAX_THRESHOLD = 1e9;

@@ -2,6 +2,8 @@ import type { App } from "obsidian";
 import type { VaultPort } from "../core/plan";
 import { foldCase } from "../vendor/kit/fold-case";
 import { checkRelPath } from "../vendor/kit/rel-path";
+import { ensureDir } from "../vendor/kit/ensure-dir";
+import { baseName } from "../vendor/kit/rel-path";
 
 /** Präfix der Temp-Namen, die `applyPlan` vergibt (`.dmr-tmp-N`); solche Namen ohne `/` liegen im Temp-Verzeichnis. */
 const TEMP_PREFIX = ".dmr-tmp-";
@@ -79,7 +81,7 @@ export function createVaultPort(app: App, tempDir: string): VaultPort {
     },
     async writeTemp(name, data, mtime) {
       const path = tempOnly(name);
-      await adapter.mkdir(tempDir);
+      await ensureDir(adapter, tempDir);
       await adapter.writeBinary(path, toArrayBuffer(data), { mtime });
     },
     async replace(tempName, path) {
@@ -94,7 +96,7 @@ export function createVaultPort(app: App, tempDir: string): VaultPort {
       if (await adapter.exists(p)) await adapter.remove(p);
     },
     async mkdirp(dir) {
-      await adapter.mkdir(target(dir));
+      await ensureDir(adapter, target(dir));
     },
     async removeIfEmpty(dir) {
       target(dir);
@@ -114,7 +116,7 @@ export function createVaultPort(app: App, tempDir: string): VaultPort {
       if (!(await adapter.exists(tempDir))) return;
       const l = await adapter.list(tempDir);
       for (const f of l.files) {
-        const base = f.slice(f.lastIndexOf("/") + 1);
+        const base = baseName(f);
         if (base.startsWith(TEMP_PREFIX)) await adapter.remove(f);
       }
     },

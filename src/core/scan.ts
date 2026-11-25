@@ -1,6 +1,7 @@
 import { foldCase } from "../vendor/kit/fold-case";
 import { matchIgnore, parsePatterns, type IgnoreRule } from "../vendor/kit/ignore";
 import type { DocsMirrorSettings } from "./settings";
+import { splitFileName } from "../vendor/kit/rel-path";
 
 export interface SourceEntry {
   name: string;
@@ -47,10 +48,6 @@ const nfc = (s: string): string => s.normalize("NFC");
  * (2026-10-30) lehnte sie ab, sie liegt seit code-kit 0.44.0 im Kit. */
 const join = (dir: string, name: string): string => (dir === "" ? name : `${dir}/${name}`);
 
-function extOf(name: string): string {
-  const i = name.lastIndexOf(".");
-  return i < 0 ? "" : name.slice(i + 1).toLowerCase();
-}
 
 export interface ScanOptions {
   /** Pfade relativ zur Wurzel (`/`-getrennt), deren Teilbaum der Scan nie betritt (z. B. der Vault, wenn er unter der
@@ -108,7 +105,7 @@ export async function scanSource(
         if (inMatch) result.skipped.otherType++;
       } else if (entry.kind === "file") {
         if (inMatch) {
-          if (!extensions.has(extOf(name))) result.skipped.otherType++;
+          if (!extensions.has(splitFileName(name).ext)) result.skipped.otherType++;
           else if (entry.size > s.maxFileBytes) result.skipped.tooBig++;
           else collected.push({ file: { path, size: entry.size, mtime: entry.mtime }, raw: rawPath });
         }

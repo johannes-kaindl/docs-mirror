@@ -1,4 +1,4 @@
-import { mergeSettings } from "../vendor/kit/settings";
+import { check, validateSettings, type FieldCheck } from "../vendor/kit/settings_schema";
 
 export interface DocsMirrorSettings {
   /** Glob-Muster relativ zur Wurzel, die Quellordner bestimmen (z. B. `**\/docs`). */
@@ -16,13 +16,19 @@ export interface DocsMirrorSettings {
   syncOnStart: boolean;
 }
 
+/** Ein Megabyte, Basis 1000 wie formatBytes aus code-kit, das die Größen im Plan zeigt (das Feld und die Anzeige rechnen gleich). */
+export const MB = 1000 * 1000;
+
+/** Vorgaben bis 0.x in Basis 1024: ein unveränderter alter Wert wird zur neuen Vorgabe, damit das Feld 5 und 1000 zeigt statt 5,24 und 1073,74. */
+const LEGACY_BYTE_DEFAULTS: ReadonlyMap<number, number> = new Map([[5 * 1024 * 1024, 5 * MB], [1024 * 1024 * 1024, 1000 * MB]]);
+
 export const DEFAULT_SETTINGS: DocsMirrorSettings = {
   patterns: ["**/docs"],
   excludedNames: ["node_modules", ".git", "dist", "build", "__pycache__", ".venv"],
   extensions: ["md", "canvas", "base", "png", "jpg", "jpeg", "gif", "svg", "webp", "pdf"],
   includeDotFolders: false,
-  maxFileBytes: 5 * 1024 * 1024,
-  maxTotalBytes: 1024 * 1024 * 1024,
+  maxFileBytes: 5 * MB,
+  maxTotalBytes: 1000 * MB,
   deleteThresholdFiles: 20,
   deleteThresholdPercent: 20,
   syncOnStart: false,
@@ -44,31 +50,22 @@ function list(raw: unknown, fallback: string[]): string[] {
   return out.length > 0 ? out : fallback.slice();
 }
 
-function num(raw: unknown, fallback: number, min: number, max = Number.MAX_SAFE_INTEGER): number {
-  return typeof raw === "number" && Number.isFinite(raw) && raw >= min && raw <= max ? raw : fallback;
-}
+const listField: FieldCheck<string[]> = (raw, fallback) => list(raw, fallback);
+const inRange = (min: number, max = Number.MAX_SAFE_INTEGER): FieldCheck<number> =>
+  check<number>((v) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max);
+const bytesField: FieldCheck<number> = (raw, fallback) => inRange(1)(typeof raw === "number" ? (LEGACY_BYTE_DEFAULTS.get(raw) ?? raw) : raw, fallback);
 
-function bool(raw: unknown, fallback: boolean): boolean {
-  return typeof raw === "boolean" ? raw : fallback;
-}
-
-/** mergeSettings hebt fehlende Felder auf Defaults; danach prüft jedes Feld sich selbst,
- *  damit ein kaputtes Feld nur sich zurücksetzt (CORE-DATA-01). */
+/** Jedes Feld prüft sich selbst (code-kit validateSettings), damit ein kaputtes Feld nur sich zurücksetzt (CORE-DATA-01). */
 export function loadSettings(raw: unknown): DocsMirrorSettings {
-  const merged = mergeSettings(DEFAULT_SETTINGS, raw);
-  const d = DEFAULT_SETTINGS;
-  return {
-    ...merged,
-    patterns: list(merged.patterns, d.patterns),
-    excludedNames: list(merged.excludedNames, d.excludedNames),
-    extensions: list(merged.extensions, d.extensions),
-    includeDotFolders: bool(merged.includeDotFolders, d.includeDotFolders),
-    maxFileBytes: num(merged.maxFileBytes, d.maxFileBytes, 1),
-    maxTotalBytes: num(merged.maxTotalBytes, d.maxTotalBytes, 1),
-    deleteThresholdFiles: num(merged.deleteThresholdFiles, d.deleteThresholdFiles, 0),
-    deleteThresholdPercent: num(merged.deleteThresholdPercent, d.deleteThresholdPercent, 0, 100),
-    syncOnStart: bool(merged.syncOnStart, d.syncOnStart),
-  };
+  return validateSettings(DEFAULT_SETTINGS, raw, {
+    patterns: listField,
+    excludedNames: listField,
+    extensions: listField,
+    maxFileBytes: bytesField,
+    maxTotalBytes: bytesField,
+    deleteThresholdFiles: inRange(0),
+    deleteThresholdPercent: inRange(0, 100),
+  });
 }
 
 export type RootCheck = { ok: true; root: string } | { ok: false; problem: "empty" | "relative" | "tilde" };

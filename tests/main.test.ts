@@ -461,7 +461,7 @@ describe("DocsMirrorPlugin: data.json nur bei Änderung", () => {
     const { plugin } = setup({ data: { maxFileBytes: "kaputt", deleteThresholdFiles: 3 } });
     await plugin.onload();
     expect(plugin.settings.deleteThresholdFiles).toBe(3);
-    expect(plugin.settings.maxFileBytes).toBe(5 * 1024 * 1024);
+    expect(plugin.settings.maxFileBytes).toBe(5 * 1000 * 1000);
   });
 });
 

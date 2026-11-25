@@ -3,6 +3,7 @@ import { sha256Hex } from "../vendor/kit/sha256";
 import type { Manifest, ManifestEntry } from "./manifest";
 import type { Plan, PlanItem, VaultPort } from "./plan";
 import type { RunCounts } from "./run-info";
+import { bytesEqual } from "../vendor/kit/bytes-equal";
 
 export interface ApplyIo {
   vault: VaultPort;
@@ -33,7 +34,6 @@ export interface ApplyResult {
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const parentOf = (p: string): string => p.split("/").slice(0, -1).join("/");
-const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.byteLength === b.byteLength && sha256Hex(a) === sha256Hex(b);
 
 /** Führt einen Plan aus. Zuerst alle Löschungen, dann alle Schreibungen (eine Case-Umbenennung darf eine frisch
  *  geschriebene Datei nicht löschen). Jede Datei: Eltern anlegen, Temp-Datei schreiben, Temp gegen die gelesenen Bytes
@@ -130,7 +130,7 @@ export async function applyPlan(plan: Plan, manifest: Manifest, io: ApplyIo, opt
       if (dir !== "") await io.vault.mkdirp(dir);
       await io.vault.writeTemp(temp, bytes, src.mtime);
       const back = await io.vault.read(temp);
-      if (!sameBytes(back, bytes)) throw new Error("temp file does not match the source bytes");
+      if (!bytesEqual(back, bytes)) throw new Error("temp file does not match the source bytes");
     } catch (e) {
       await removeTemp(temp);
       fail(it.path, e);

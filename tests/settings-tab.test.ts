@@ -28,7 +28,7 @@ function fakeHost(over: Partial<DocsMirrorSettings> = {}, root = ""): FakeHost {
   return h;
 }
 
-const MB = 1024 * 1024;
+const MB = 1000 * 1000; // Basis 1000 wie formatBytes
 const HINT = "The source root cannot be cleared; to stop syncing, turn off the start sync and do not run it.";
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
