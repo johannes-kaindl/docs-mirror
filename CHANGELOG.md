@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- The plugin description ends with a full stop, as the community store asks for.
+
 ### Changed
 
 - Kit pins move to obsidian-kit 0.115.0 and code-kit 0.96.0. The values of this device (source folder, record, fingerprint, last run) are kept by the kit's device store under the same keys; a value that cannot be stored still fails the run with a message. The sidebar opens through the kit: when Obsidian gives no sidebar leaf, it opens in a tab instead of not at all. Settings open and the language is set through the kit as well.

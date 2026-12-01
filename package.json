@@ -1,7 +1,7 @@
 {
   "name": "docs-mirror",
   "version": "0.1.0",
-  "description": "Mirrors the docs folders of many repos one-way into a small vault",
+  "description": "Mirrors the docs folders of many repos one-way into a small vault.",
   "type": "module",
   "scripts": {
     "dev": "node esbuild.config.mjs",
