@@ -1,6 +1,6 @@
 {
   "name": "docs-mirror",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Mirrors the docs folders of many repos one-way into a small vault.",
   "type": "module",
   "scripts": {

@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-01
+
 ### Fixed
 
 - The plugin description ends with a full stop, as the community store asks for.
