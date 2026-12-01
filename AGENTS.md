@@ -4,7 +4,7 @@ Orientierung für KI-Agenten und Mitwirkende an diesem Repository. Workspace-wei
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
-**Stand 2026-11-14:** Version 0.1.0 ist veröffentlicht (Tag `0.1.0`, Repo öffentlich); die Erst-Einreichung im Store liegt bei Johannes (Handover). Auf `main`, nicht released (Welle 34): `t`/`tn` über das Kit-`t` mit positionalen Platzhaltern, Planung mit Pausen, Abbruch und eigener Fortschritts-Phase. Release 0.2 wartet auf Johannes. GUI-Smoke 47/0/1 von 48 (`docs/SMOKE.md`, dort auch: zwei Fortschritts-Phasen zeigen nie denselben Text); Nutzer-Doku unter `docs/`.
+**Stand 2026-12-01:** Version 0.1.1 ist veröffentlicht (Tag `0.1.1`, Repo öffentlich): Beschreibung mit Punkt nach der Store-Warnung bei der Erst-Einreichung, dazu die Stände aus Welle 34 bis 39 (Planung mit Pausen und Abbruch, Befehlsname „Open sync sidebar“, Größen in MB zur Basis 1000, Kit 0.115.0). Johannes hat im Store eingereicht; gelistet ist das Plugin noch nicht, den Review-Stand liest er im Developer Dashboard ab (Dach-Handover). GUI-Smoke 47/0/1 von 48 (`docs/SMOKE.md`, dort auch: zwei Fortschritts-Phasen zeigen nie denselben Text); Nutzer-Doku unter `docs/`.
 
 ## Project character
 
