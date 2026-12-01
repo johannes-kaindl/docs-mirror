@@ -1,6 +1,7 @@
 import type { App } from "obsidian";
 import { parseManifest, type Manifest } from "../core/manifest";
-import { parseRunInfo } from "../core/run-info";
+import { parseRunInfo, type RunInfo } from "../core/run-info";
+import { createDeviceStore, type DeviceWriteResult } from "../vendor/kit-obsidian/device-store";
 import type { DeviceState } from "../core/runner";
 
 /** Ab dieser serialisierten Größe meldet der Zustand ein zu großes Manifest (localStorage ist klein). */
@@ -11,49 +12,47 @@ export interface DeviceStateOptions {
   onLargeManifest?: (bytes: number) => void;
 }
 
-/** Gerätelokaler Zustand über `app.loadLocalStorage`/`saveLocalStorage` (je Vault und Gerät, nie im Sync).
- *  Ein Schlüssel je Wert, mit Plugin-ID als Präfix; Manifest und letzter Lauf liegen als JSON-Text, damit ein
- *  defekter Wert (`JSON.parse` wirft) zu `null` wird statt den Start zu brechen. `save` fängt einen Wurf von
- *  `saveLocalStorage` (Speicher voll) bewusst nicht ab: der Runner meldet ihn als Fehler (`trySave`). */
+/** Gerätelokaler Zustand über obsidian-kit `createDeviceStore` (je Vault und Gerät, nie im Sync), Trenner `:` wie seit 0.1.0: kein gespeicherter Wert verwaist.
+ *  Manifest und letzter Lauf liegen als JSON-Text, damit ein defekter Wert zu `null` wird statt den Start zu brechen (der Kit-Speicher meldet ihn als Befund).
+ *  Lesen fängt Würfe (Kit). `save` wirft bewusst bei einem Schreibfehler (Speicher voll) oder einem Wert, den Obsidian nicht behielt: der Runner meldet ihn
+ *  als Fehler (`trySave`); das ist der benannte Unterschied als Ergebniswert (`if (!r.ok) throw`), kein zweiter Baustein. Ein leerer Text wird als „nichts“
+ *  gespeichert, denn Obsidian verwirft `""` ohnehin. */
 export function createDeviceState(app: App, pluginId: string, opts: DeviceStateOptions = {}): DeviceState & { setRoot(root: string): void } {
-  const key = (name: string): string => `${pluginId}:${name}`;
-
-  function readJson(name: string): unknown {
-    const raw: unknown = app.loadLocalStorage(key(name));
-    if (typeof raw !== "string") return null;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
-  }
+  const store = createDeviceStore(app, pluginId, { separator: ":" });
+  const text = (v: string | null): string | null => (v === "" ? null : v);
+  const json = (v: unknown): string | null => (v === null ? null : JSON.stringify(v));
+  const parseJson = (raw: unknown): unknown => {
+    if (typeof raw !== "string") return undefined;
+    try { return JSON.parse(raw) as unknown; } catch { return undefined; }
+  };
+  const root = store.value<string>("root", { fallback: "", parse: (v) => (typeof v === "string" ? v : undefined), store: text });
+  const manifest = store.value<Manifest | null>("manifest", {
+    fallback: null,
+    parse: (raw) => {
+      const v = parseJson(raw);
+      return typeof v === "object" && v !== null && !Array.isArray(v) ? parseManifest(v).manifest : undefined;
+    },
+    store: json,
+  });
+  const fingerprint = store.value<string | null>("fingerprint", { fallback: null, parse: (v) => (typeof v === "string" ? v : undefined), store: text });
+  const last = store.value<RunInfo | null>("last", { fallback: null, parse: (raw) => parseRunInfo(parseJson(raw)) ?? undefined, store: json });
+  const must = (r: DeviceWriteResult): void => { if (!r.ok) throw new Error(r.message); };
 
   return {
-    setRoot(root) {
-      app.saveLocalStorage(key("root"), root);
+    setRoot(value) {
+      root.set(value);
     },
     load() {
-      const root: unknown = app.loadLocalStorage(key("root"));
-      const rawManifest = readJson("manifest");
-      const manifest: Manifest | null =
-        typeof rawManifest === "object" && rawManifest !== null && !Array.isArray(rawManifest) ? parseManifest(rawManifest).manifest : null;
-      const fp: unknown = app.loadLocalStorage(key("fingerprint"));
-      return Promise.resolve({
-        root: typeof root === "string" ? root : "",
-        manifest,
-        fingerprint: typeof fp === "string" ? fp : null,
-        last: parseRunInfo(readJson("last")),
-      });
+      return Promise.resolve({ root: root.get(), manifest: manifest.get(), fingerprint: fingerprint.get(), last: last.get() });
     },
     save(p) {
       if (p.manifest !== undefined) {
-        const json = JSON.stringify(p.manifest);
-        const bytes = new TextEncoder().encode(json).length;
+        const bytes = new TextEncoder().encode(JSON.stringify(p.manifest)).length;
         if (bytes > MANIFEST_WARN_BYTES) opts.onLargeManifest?.(bytes);
-        app.saveLocalStorage(key("manifest"), json);
+        must(manifest.set(p.manifest));
       }
-      if (p.fingerprint !== undefined) app.saveLocalStorage(key("fingerprint"), p.fingerprint);
-      if (p.last !== undefined) app.saveLocalStorage(key("last"), JSON.stringify(p.last));
+      if (p.fingerprint !== undefined) must(fingerprint.set(p.fingerprint));
+      if (p.last !== undefined) must(last.set(p.last));
       return Promise.resolve();
     },
   };

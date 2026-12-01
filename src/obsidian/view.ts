@@ -2,6 +2,7 @@ import { ItemView, setIcon, type App, type WorkspaceLeaf } from "obsidian";
 import { t } from "../i18n/strings";
 import type { ViewModel } from "../core/view-model";
 import { FOCUS_ATTR, GROUP_ATTR, renderPlan, type OverwriteSelection } from "./plan-view";
+import { openSidebarView } from "../vendor/kit-obsidian/sidebar-view";
 
 /** Der EINE Ansichtstyp des Plugins (UI-STANDARD §1). */
 export const VIEW_TYPE_DOCS_MIRROR = "docs-mirror-view";
@@ -169,13 +170,5 @@ export class DocsMirrorView extends ItemView {
 /** Öffnet die Ansicht und macht sie SICHTBAR. `revealLeaf` ist kein Beiwerk: ohne den Aufruf entsteht die Ansicht bei
  *  eingeklappter Seitenleiste mit 0×0 Pixeln, der Befehl meldet Erfolg, und der Klick tut sichtbar nichts. */
 export async function activateView(app: App): Promise<void> {
-  const existing = app.workspace.getLeavesOfType(VIEW_TYPE_DOCS_MIRROR)[0];
-  if (existing) {
-    await app.workspace.revealLeaf(existing);
-    return;
-  }
-  const leaf = app.workspace.getRightLeaf(false);
-  if (!leaf) return;
-  await leaf.setViewState({ type: VIEW_TYPE_DOCS_MIRROR, active: true });
-  await app.workspace.revealLeaf(leaf);
+  await openSidebarView(app.workspace, VIEW_TYPE_DOCS_MIRROR);
 }

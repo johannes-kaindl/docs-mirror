@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.111.0"
+      "ref": "0.115.0"
     },
     "code-kit": {
-      "ref": "0.91.1"
+      "ref": "0.96.0"
     }
   },
   "targets": [
@@ -26,7 +26,9 @@
         "ensure-dir",
         "settings_schema",
         "num",
-        "bytes-equal"
+        "bytes-equal",
+        "is-record",
+        "error-message"
       ]
     },
     {
@@ -46,7 +48,21 @@
         "settings_walker",
         "setting-body-host",
         "confirm",
-        "folder-suggest"
+        "folder-suggest",
+        "device-store",
+        "plugin-language",
+        "plugin-settings",
+        "sidebar-view"
+      ],
+      "rewrite": [
+        [
+          "../vendor/code-kit/pure/",
+          "../kit/"
+        ],
+        [
+          "../pure/",
+          "../kit/"
+        ]
       ]
     },
     {

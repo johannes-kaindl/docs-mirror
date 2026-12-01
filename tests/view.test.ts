@@ -380,10 +380,13 @@ describe("activateView", () => {
     expect(setViewState).toHaveBeenCalledWith({ type: "docs-mirror-view", active: true });
     expect(app.workspace.revealLeaf).toHaveBeenCalledWith(leaf);
   });
-  it("kein Blatt zu bekommen: nichts passiert", async () => {
+  it("kein Seitenleisten-Blatt: Rückfall auf einen Tab (Kit openSidebarView, Vorgabe fallback \"tab\")", async () => {
     const app = makeFakeApp();
     app.workspace.getRightLeaf.mockReturnValue(null);
+    const setViewState = vi.fn();
+    app.workspace.getLeaf.mockReturnValue({ setViewState });
     await activateView(app);
-    expect(app.workspace.revealLeaf).not.toHaveBeenCalled();
+    expect(app.workspace.getLeaf).toHaveBeenCalledWith("tab");
+    expect(setViewState).toHaveBeenCalledWith({ type: "docs-mirror-view", active: true });
   });
 });

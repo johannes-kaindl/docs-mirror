@@ -1,4 +1,4 @@
-import { FileSystemAdapter, Notice, Platform, Plugin, getLanguage } from "obsidian";
+import { FileSystemAdapter, Notice, Platform, Plugin } from "obsidian";
 import { t } from "./i18n/strings";
 import type { ConfirmReason } from "./core/guards";
 import { statusOf, type RunInfo } from "./core/run-info";
@@ -13,15 +13,13 @@ import { resolveRealPathsNode } from "./obsidian/real-paths";
 import { createVaultPort } from "./obsidian/vault-io";
 import { activateView, DocsMirrorView, VIEW_TYPE_DOCS_MIRROR, type DocsMirrorHost } from "./obsidian/view";
 import { formatBytes } from "./vendor/kit/format-bytes";
-import { getLang, pickLang, setLang } from "./vendor/kit/i18n";
+import { getLang } from "./vendor/kit/i18n";
+import { initPluginLanguage } from "./vendor/kit-obsidian/plugin-language";
+import { openPluginSettings } from "./vendor/kit-obsidian/plugin-settings";
 import { createMacrotaskPause } from "./vendor/kit/macrotask-pause";
 
 /** Wartezeit nach `onLayoutReady`, bevor der Startlauf beginnt: der Vault-Start bleibt davon unberührt. */
 const STARTUP_DELAY_MS = 2000;
-
-function rawLanguage(): string | null {
-  try { return getLanguage(); } catch { return null; }
-}
 
 /** Das Plugin ist selbst der schmale Host der Ansicht und des Einstellungs-Tabs: beide kennen nur diese Verträge. */
 export default class DocsMirrorPlugin extends Plugin implements DocsMirrorHost, SettingsHost {
@@ -54,7 +52,7 @@ export default class DocsMirrorPlugin extends Plugin implements DocsMirrorHost, 
 
   async onload(): Promise<void> {
     // Sprache vor allen Texten setzen (EN ist Fallback).
-    setLang(pickLang(rawLanguage()));
+    initPluginLanguage();
     this.settings = loadSettings(await this.loadData());
     this.savedJson = JSON.stringify(this.settings);
 
@@ -177,9 +175,7 @@ export default class DocsMirrorPlugin extends Plugin implements DocsMirrorHost, 
   }
 
   openSettings(): void {
-    const setting = (this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } }).setting;
-    setting?.open();
-    setting?.openTabById(this.manifest.id);
+    openPluginSettings(this.app, this.manifest.id);
   }
 
   /** „Show sync plan“: öffnet die Seitenleiste, in der der wartende Plan steht. */

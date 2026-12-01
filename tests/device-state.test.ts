@@ -67,6 +67,12 @@ describe("createDeviceState", () => {
     expect((await createDeviceState(app, "anderes").load()).root).toBe("");
   });
 
+  it("save wirft bewusst, wenn der Speicher den Wert nicht nimmt (der Runner meldet es über trySave)", async () => {
+    const { app } = fakeApp();
+    (app as unknown as { saveLocalStorage: () => void }).saveLocalStorage = () => { throw new Error("QuotaExceededError"); };
+    expect(() => createDeviceState(app, "docs-mirror").save({ fingerprint: "fp" })).toThrow(/docs-mirror:fingerprint/);
+  });
+
   it("meldet ein Manifest über 2 MB über den Rückruf, speichert aber trotzdem", async () => {
     const { app } = fakeApp();
     const warn = vi.fn();
