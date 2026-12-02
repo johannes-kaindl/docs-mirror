@@ -58,7 +58,7 @@ export const STRINGS = {
     "guard.total-size": "The files to mirror exceed the total size limit.",
     "guard.conflicts": "Some files already exist in the vault and were not created by this plugin.",
 
-    "view.title": "Docs Mirror",
+    "view.title": "Sync sidebar",
     "view.syncNow": "Sync now",
     "view.runPlan": "Run plan",
     "view.cancel": "Cancel",
@@ -178,7 +178,7 @@ export const STRINGS = {
     "guard.total-size": "Die zu spiegelnden Dateien überschreiten die Gesamtgrößen-Grenze.",
     "guard.conflicts": "Einige Dateien liegen schon im Vault und stammen nicht von diesem Plugin.",
 
-    "view.title": "Docs Mirror",
+    "view.title": "Sync-Seitenleiste",
     "view.syncNow": "Jetzt synchronisieren",
     "view.runPlan": "Plan ausführen",
     "view.cancel": "Abbrechen",

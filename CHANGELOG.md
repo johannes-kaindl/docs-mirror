@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- The sidebar tab is titled "Sync sidebar" (German: "Sync-Seitenleiste"), like the command that opens it; before it carried the plugin name.
 - **Docs Mirror now needs Obsidian 1.15.1 or newer** (before: 1.11.4). The settings page is drawn by Obsidian itself from the plugin's definitions; the old `display()` fallback for older versions is gone.
 - The help row of the settings uses the shared wording of the kit ("Getting started, how-tos and troubleshooting"). Kit pins move to obsidian-kit 0.116.0 and code-kit 0.97.0; nothing else changes.
 

@@ -42,7 +42,7 @@ describe("DocsMirrorView", () => {
     const { view } = setup();
     expect(view.getViewType()).toBe(VIEW_TYPE_DOCS_MIRROR);
     expect(view.getViewType()).toBe("docs-mirror-view");
-    expect(view.getDisplayText()).toBe("Docs Mirror");
+    expect(view.getDisplayText()).toBe("Sync sidebar");
     expect(view.getIcon()).toBe("folder-sync");
   });
 
