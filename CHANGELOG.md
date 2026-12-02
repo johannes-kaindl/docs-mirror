@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-02
+
 ### Changed
 
 - The sidebar tab is titled "Sync sidebar" (German: "Sync-Seitenleiste"), like the command that opens it; before it carried the plugin name.
