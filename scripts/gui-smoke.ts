@@ -81,7 +81,7 @@ const PUNKTE = [
   "O1 Befehl „Open“ bei eingeklappter rechter Seitenleiste: Ansicht sichtbar, nicht 0×0, genau ein Blatt",
   "A Empty-State ohne Wurzel: Überschrift, Beschreibung, nur „Open settings“",
   "O9a Knopf „Open settings“ öffnet den Tab des Plugins (openTabById)",
-  "O9b Einstellungs-Tab: gewählter Render-Pfad, display()-Fallback zeichnet dieselben Zeilen, Hilfe-Zeile zuerst",
+  "O9b Einstellungs-Tab: Neuzeichnen per update() zeigt dieselben Zeilen, Hilfe-Zeile zuerst",
   "O9c blur speichert genau einmal, ohne Änderung gar nicht",
   "O9d Hinweis unter dem Feld überlebt setDesc und wechselt auf den Fehler",
   "O9e Schalter im Tab speichert in data.json, Gegenprobe: zweiter Klick stellt zurück",
@@ -504,17 +504,10 @@ async function main(): Promise<void> {
 
     /* ── O9: Einstellungs-Tab ──────────────────────────────────────────────────────────────────────────────────── */
     console.log("\nO9 · Einstellungs-Tab");
-    // display-Zähler vor dem Öffnen: sagt, ob Obsidian den deklarativen Pfad nahm oder display() rief.
-    await cdp.evaluate(`
-      const tab = app.setting.pluginTabs.find((t) => t.id === ${q(PLUGIN_ID)});
-      window.__smoke.displayCalls = 0;
-      if (tab) { const o = tab.display.bind(tab); tab.display = () => { window.__smoke.displayCalls += 1; return o(); }; window.__smoke.tabFound = true; } else window.__smoke.tabFound = false;
-      return true;
-    `);
     await klick(cdp, PRIMAER);
     await sleep(1800);
-    const aktiv = await cdp.evaluate<{ offen: boolean; tab: string | null; displayCalls: number; tabFound: boolean }>(`
-      const s = app.setting; return { offen: Boolean(document.querySelector(".modal.mod-settings")) || Boolean(s.containerEl && s.containerEl.isConnected), tab: s.activeTab ? s.activeTab.id : null, displayCalls: window.__smoke.displayCalls, tabFound: window.__smoke.tabFound };
+    const aktiv = await cdp.evaluate<{ offen: boolean; tab: string | null; tabFound: boolean }>(`
+      const s = app.setting; return { offen: Boolean(document.querySelector(".modal.mod-settings")) || Boolean(s.containerEl && s.containerEl.isConnected), tab: s.activeTab ? s.activeTab.id : null, tabFound: app.setting.pluginTabs.some((t) => t.id === ${q(PLUGIN_ID)}) };
     `);
     const ctx9 = await verbindeTab(cdp, port);
     try {
@@ -526,17 +519,17 @@ async function main(): Promise<void> {
         const n = document.querySelector(".dmr-field-note");
         return { n: document.querySelectorAll(".dmr-field-note").length, text: n ? (n.textContent || "") : null, imBeschreibung: Boolean(n && n.closest(".setting-item-description")) };
       `);
-      // Fallback: display() von Hand, im Kontext des Tabs. Der Kit-Walker zeichnet dieselbe Struktur.
+      // Neuzeichnen wie nach einer Änderung (Floor 1.15.1: `update()` statt `display()`): dieselben Zeilen und Hinweise.
       const aufruf = await cdp.evaluate<{ ok: boolean; fehler: string | null }>(`
-        const tab = app.setting.pluginTabs.find((t) => t.id === ${q(PLUGIN_ID)}); try { tab.display(); return { ok: true, fehler: null }; } catch (e) { return { ok: false, fehler: String(e) }; }
+        const tab = app.setting.pluginTabs.find((t) => t.id === ${q(PLUGIN_ID)}); try { tab.update(); return { ok: true, fehler: null }; } catch (e) { return { ok: false, fehler: String(e) }; }
       `);
       await sleep(600);
-      const fallback = await namen();
-      const notizFallback = await ctx9.s.evaluate<{ n: number; text: string | null }>(`const n = document.querySelector(".dmr-field-note"); return { n: document.querySelectorAll(".dmr-field-note").length, text: n ? (n.textContent || "") : null };`);
+      const neu = await namen();
+      const notizNeu = await ctx9.s.evaluate<{ n: number }>(`return { n: document.querySelectorAll(".dmr-field-note").length };`);
       const erste = nativ[0];
-      const gleich = JSON.stringify(nativ) === JSON.stringify(fallback);
-      rec("O9b", aufruf.ok && gleich && nativ.length >= 10 && erste === "Help" && notizNativ.n >= 1 && notizFallback.n >= 1,
-        `Pfad: Obsidian rief display() ${aktiv.displayCalls}× selbst (${aktiv.displayCalls === 0 ? "deklarativ" : "display()"}) · nativ ${nativ.length} Zeilen, erste ${q(erste)} · Fallback ${fallback.length} Zeilen, gleich=${gleich}${gleich ? "" : ` (nativ=${q(nativ)} fallback=${q(fallback)})`} · Hinweise nativ ${notizNativ.n}, Fallback ${notizFallback.n}${aufruf.fehler ? ` · Fehler ${aufruf.fehler}` : ""}`);
+      const gleich = JSON.stringify(nativ) === JSON.stringify(neu);
+      rec("O9b", aufruf.ok && gleich && nativ.length >= 10 && erste === "Help" && notizNativ.n >= 1 && notizNeu.n === notizNativ.n,
+        `${nativ.length} Zeilen, erste ${q(erste)} · nach update() ${neu.length} Zeilen, gleich=${gleich}${gleich ? "" : ` (vorher=${q(nativ)} nachher=${q(neu)})`} · Hinweise vorher ${notizNativ.n}, nachher ${notizNeu.n}${aufruf.fehler ? ` · Fehler ${aufruf.fehler}` : ""}`);
       await bild(ctx9.s, "02-einstellungen");
       // Q6: der Schwellentext im Tab (die Zeile über ihren Namen gefunden, nicht über den Wortlaut der Beschreibung)
       const schwelle = await ctx9.s.evaluate<{ name: string | null; desc: string | null }>(`

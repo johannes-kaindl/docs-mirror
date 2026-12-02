@@ -15,7 +15,7 @@ Nachlauf 2026-10-29 gegen HEAD ad71616 (main.js md5 c4f18d456806ff81a362bf17b1fa
 - `0` Plugin geladen, Zustand zurückgesetzt.
 - `O1` Befehl „Open“ bei eingeklappter rechter Seitenleiste: Ansicht 276×816 px statt 0×0, ein Blatt.
 - `A` Empty-State, nur „Open settings“.
-- `O9a`–`O9e` Einstellungs-Tab: Knopf öffnet den Tab, Obsidian 1.15.0 nimmt den deklarativen Pfad (`display()` wird nicht selbst gerufen), der `display()`-Fallback zeichnet dieselben zehn Zeilen, ein blur speichert einmal, der Hinweis unter dem Feld steht im Beschreibungsbereich, der Schalter schreibt `data.json`.
+- `O9a`–`O9e` Einstellungs-Tab: Knopf öffnet den Tab, Obsidian zeichnet ihn aus den Definitionen, ein Neuzeichnen per `update()` zeigt dieselben zehn Zeilen, ein blur speichert einmal, der Hinweis unter dem Feld steht im Beschreibungsbereich, der Schalter schreibt `data.json`.
 - `B`, `B2` Erster Lauf wartet („6 new files“, Grund „First run“), Abbrechen im Dialog schreibt nichts.
 - `C`, `D` Dateien unter ihrem Repo-Pfad, `node_modules`, Symlink, große Datei und Fremdtyp fehlen, Zähler New 6, Skipped 3, Zeitstempel auf die Millisekunde gleich der Quelle.
 - `E`, `F`, `G`, `H` geändert, gelöscht (Warnknopf, leerer Ordner weg), Fremddatei bleibt (nur im Vault, nicht im Manifest), im Vault verändert (Überschreiben stellt die Quelle her).

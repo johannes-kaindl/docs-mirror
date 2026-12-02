@@ -1,10 +1,10 @@
 import { PluginSettingTab, type App, type Plugin, type Setting, type SettingDefinitionItem } from "obsidian";
 import { t, tn, type StringKey } from "../i18n/strings";
+import { getLang } from "../vendor/kit/i18n";
 import { MB, type DocsMirrorSettings, type RootCheck } from "../core/settings";
 import { splitList } from "../vendor/kit/split-list";
 import { parsePatterns } from "../vendor/kit/ignore";
-import { githubHelpUrls, helpSettingDefinition, type HelpSettingOptions } from "../vendor/kit-obsidian/help-setting";
-import { renderSettingDefinitions } from "../vendor/kit-obsidian/settings_walker";
+import { helpSettingDefinitionFor } from "../vendor/kit-obsidian/help-setting";
 
 /** Obergrenze für Größenfelder: 1 TB; darüber ist es ein Tippfehler. */
 const MAX_BYTES = 1e12;
@@ -18,15 +18,6 @@ export interface SettingsHost {
   updateSettings(patch: Partial<DocsMirrorSettings>): Promise<void>;
   /** Prüft und speichert die Wurzel (nur gerätelokal); ändert nichts, wenn sie nicht gültig ist. */
   setRoot(raw: string): RootCheck;
-}
-
-/** Doku-Index und Issues auf GitHub; `open` nur für Tests. */
-export function helpOptions(open?: (url: string) => void): HelpSettingOptions {
-  return {
-    ...githubHelpUrls("docs-mirror"),
-    texts: { name: t("settings.helpName"), desc: t("settings.helpDesc"), openDocs: t("settings.helpOpenDocs"), reportIssue: t("settings.helpReport") },
-    ...(open ? { open } : {}),
-  };
 }
 
 type Note = { text: string; kind: "error" | "warning" | "hint" } | null;
@@ -51,19 +42,16 @@ type ItemDef = { name?: string; desc?: string; control?: { type: string; key: st
 const DOT = /^\./;
 
 export class DocsMirrorSettingTab extends PluginSettingTab {
-  private cleanupPrevious: () => void = () => {};
-
   /** `host` ist das Plugin selbst, auf den schmalen Vertrag verengt; so bleibt der Tab ohne Plugin-Klasse testbar. */
   constructor(app: App, plugin: Plugin, private readonly host: SettingsHost) {
     super(app, plugin);
   }
 
-  /** Deklarativ (Obsidian ab 1.13 rendert das selbst); darunter zeichnet `display()` dieselbe Struktur mit dem Kit-Walker
-   *  nach. Die Hilfe-Zeile ist immer das ERSTE Element (UI-STANDARD §8). */
+  /** Rein deklarativ (Floor 1.15.1): Obsidian zeichnet die Seite selbst. Die Hilfe-Zeile ist immer das ERSTE Element (UI-STANDARD §8). */
   getSettingDefinitions(): SettingDefinitionItem[] {
     const field = (spec: FieldSpec): ItemDef => ({ name: t(spec.nameKey), desc: t(spec.descKey), render: (s) => { this.renderField(s, spec); } });
-    const defs: (ItemDef | ReturnType<typeof helpSettingDefinition>)[] = [
-      helpSettingDefinition(helpOptions()),
+    const defs: (ItemDef | ReturnType<typeof helpSettingDefinitionFor>)[] = [
+      helpSettingDefinitionFor({ repo: "docs-mirror", lang: getLang() }),
       field(this.rootSpec()),
       field(this.listSpec("settings.patterns", "settings.patternsDesc", "patterns", true)),
       field(this.listSpec("settings.excludedNames", "settings.excludedNamesDesc", "excludedNames", false)),
@@ -77,19 +65,13 @@ export class DocsMirrorSettingTab extends PluginSettingTab {
     return defs as unknown as SettingDefinitionItem[];
   }
 
-  /** Host-Vertrag der deklarativen Controls (nativ ab 1.13 und im Kit-Walker). */
+  /** Host-Vertrag der deklarativen Controls. */
   getControlValue(key: string): unknown {
     return (this.host.settings as unknown as Record<string, unknown>)[key];
   }
 
   async setControlValue(key: string, value: unknown): Promise<void> {
     if (key === "includeDotFolders" || key === "syncOnStart") await this.host.updateSettings({ [key]: Boolean(value) });
-  }
-
-  display(): void {
-    this.cleanupPrevious();
-    this.containerEl.empty();
-    this.cleanupPrevious = renderSettingDefinitions(this.containerEl, this.getSettingDefinitions(), this, this.app);
   }
 
   /** Text- und Textarea-Felder speichern bei `blur`, nicht je Tastendruck (Lehre aus Shadow Tree): ein Speichern setzt den

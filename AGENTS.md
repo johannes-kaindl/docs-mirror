@@ -31,10 +31,10 @@ src/obsidian/               einzige Stellen mit Vault- und Quellzugriff
   source-fs.ts              SourcePort über Node fs (lstat, nur lesend), nur Desktop
   device-state.ts           gerätelokaler Zustand über app.loadLocalStorage
   view.ts, plan-view.ts     Seitenleiste (ItemView) und Plan-Vorschau
-  settings-tab.ts           Einstellungen (deklarativ, Kit-Walker als Fallback)
+  settings-tab.ts           Einstellungen (rein deklarativ, Floor 1.15.1, kein display())
   confirm-run.ts            Bestätigung über den Kit-Dialog
 src/i18n/strings.ts         alle Texte, EN kanonisch, DE vollständig
-src/vendor/kit/, src/vendor/kit-obsidian/   Snapshots aus obsidian-kit 0.92.0 und code-kit 0.73.0 (je VENDOR.json), nie von Hand
+src/vendor/kit/, src/vendor/kit-obsidian/   Snapshots aus obsidian-kit und code-kit (Stand je VENDOR.json, Pin in tools/kit-sync.json), nie von Hand
 fixtures/source, fixtures/vault   Quelle und Vault für den GUI-Smoke
 scripts/gui-smoke.ts        CDP-Treiber gegen eine Zweitinstanz (Rezept im Dateikopf)
 scripts/probe-adapter.ts    Adapter-Messung (docs/ADAPTER-MESSUNG.md)

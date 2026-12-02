@@ -107,10 +107,6 @@ export const STRINGS = {
     "settings.rootSlash": "This is the file system root: every folder on the disk is scanned.",
     "settings.numberInvalid": "Enter a valid number.",
     "settings.listEmpty": "Enter at least one entry.",
-    "settings.helpName": "Help",
-    "settings.helpDesc": "Getting started and troubleshooting",
-    "settings.helpOpenDocs": "Open documentation",
-    "settings.helpReport": "Report an issue",
 
     "command.open": "Open sync sidebar",
     "command.syncNow": "Sync docs now",
@@ -231,10 +227,6 @@ export const STRINGS = {
     "settings.rootSlash": "Das ist die Wurzel des Dateisystems: Jeder Ordner auf dem Datenträger wird durchsucht.",
     "settings.numberInvalid": "Gib eine gültige Zahl ein.",
     "settings.listEmpty": "Gib mindestens einen Eintrag ein.",
-    "settings.helpName": "Hilfe",
-    "settings.helpDesc": "Erste Schritte und Fehlersuche",
-    "settings.helpOpenDocs": "Dokumentation öffnen",
-    "settings.helpReport": "Problem melden",
 
     "command.open": "Sync-Seitenleiste öffnen",
     "command.syncNow": "Docs jetzt synchronisieren",

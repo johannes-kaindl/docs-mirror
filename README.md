@@ -27,7 +27,7 @@ Version 0.1.0. The plugin is desktop-only because it reads the source folders wi
 
 ## Requirements
 
-- **Obsidian 1.11.4 or later**, desktop only (`isDesktopOnly: true` in `manifest.json`). The plugin reads the source folders with Node.js, so it does not load on mobile.
+- **Obsidian 1.15.1 or later**, desktop only (`isDesktopOnly: true` in `manifest.json`). The plugin reads the source folders with Node.js, so it does not load on mobile.
 - A **source root**: a folder on the same computer that contains your repositories. You enter its absolute path in the settings.
 - A **separate, empty vault** for the mirror. Do not use the workspace itself as the vault.
 - For reading on the phone: Obsidian Sync (or another way to sync the vault). The plugin itself does not sync.

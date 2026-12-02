@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLang } from "../src/vendor/kit/i18n";
 import { DocsMirrorSettingTab, type SettingsHost } from "../src/obsidian/settings-tab";
+import { renderSettingDefinitions } from "../src/vendor/kit-obsidian/settings_walker";
+import { makeFakeEl } from "./vendor/kit/obsidian-mock";
 import { DEFAULT_SETTINGS, validateRoot, type DocsMirrorSettings } from "../src/core/settings";
 
 interface FakeHost extends SettingsHost {
@@ -34,8 +36,10 @@ const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
 function open(h: FakeHost = fakeHost()) {
   const tab = new DocsMirrorSettingTab({} as never, {} as never, h);
-  tab.display();
-  const rows = (tab.containerEl as any).querySelectorAll(".setting-item").map((el: any) => el.__setting);
+  // Der Kit-Walker steht für den Host ein, der die Seite aus `getSettingDefinitions()` zeichnet.
+  const el = makeFakeEl();
+  renderSettingDefinitions(el as never, tab.getSettingDefinitions() as never, tab as never, {} as never);
+  const rows = (el as any).querySelectorAll(".setting-item").map((r: any) => r.__setting);
   const row = (name: string): any => {
     const r = rows.find((s: any) => s.nameValue === name);
     if (!r) throw new Error(`row not found: ${name} in ${rows.map((s: any) => s.nameValue).join(" | ")}`);
@@ -55,7 +59,7 @@ function open(h: FakeHost = fakeHost()) {
 afterEach(() => setLang("en"));
 
 describe("Settings-Tab: Aufbau", () => {
-  it("Hilfe-Zeile zuerst, deklarativ und im Fallback", () => {
+  it("Hilfe-Zeile zuerst", () => {
     const { tab, rows } = open();
     const defs = tab.getSettingDefinitions() as unknown as { name?: string }[];
     expect(defs[0].name).toBe("Help");
