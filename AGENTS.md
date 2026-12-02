@@ -71,4 +71,4 @@ scripts/probe-adapter.ts   Adapter-Messung (docs/ADAPTER-MESSUNG.md)
 
 Keine gegen die Leitkonvention. Abweichungen von der Spec, vom Master übernommen (Task-Note „Plan weicht in drei Punkten von der Spec ab“, 2026-10-28): Vorschau ohne `buildReviewList`, Klasse `vault-missing`, eigene Schreibfolge statt atomarem Ersetzen.
 
-Offen (Stand 2026-10-31): `devDependencies.obsidian` ist auf 1.13.1 gepinnt (Commit `1f1019d`). Die Hilfe-Zeile in den Einstellungen verlinkt auf GitHub (`docs/README.md` und Issues); die Datei liegt im Repo, das Ziel auf GitHub existiert erst nach dem Spiegeln.
+Offen (geprüft 2026-12-03): `devDependencies.obsidian` ist auf 1.13.1 gepinnt (Commit `1f1019d`), der Floor ist 1.15.1.
