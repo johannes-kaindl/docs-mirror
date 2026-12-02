@@ -33,7 +33,8 @@ const OUT = argv.value("out") ? resolve(argv.value("out") as string) : join(REPO
 const OPT = { outDir: OUT, captureWidth: 1200, thumbWidth: 380, thumb: !argv.value("out") } as const;
 
 const q = (s: unknown): string => JSON.stringify(s);
-const P = `app.plugins.plugins[${q(PLUGIN_ID)}]`;
+/** Der Controller der Kit-App (`main.ts` hält ihn); Plugin-Eigenes wie `manifest` und `saveData` liegt unter `.plugin`. */
+const P = `app.plugins.plugins[${q(PLUGIN_ID)}]?.controller`;
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const baue = (zustand: "start" | "spaeter"): void => { execFileSync("node", [join(FIXTURE, "make-source.mjs"), SOURCE, zustand], { stdio: "inherit" }); };
 
@@ -51,7 +52,7 @@ async function warteBis(cdp: Cdp, bedingung: string, ms = 10000, takt = 100): Pr
   return (await pollUntil<{ ok: boolean }>(cdp, `return (${bedingung}) ? { ok: true } : null;`, ms, takt)) !== null;
 }
 async function warteStatus(cdp: Cdp, text: string, ms = 30000): Promise<void> {
-  const ok = await warteBis(cdp, `(document.querySelector(".dmr-status-text")?.textContent || "").trim().startsWith(${q(text)})`, ms);
+  const ok = await warteBis(cdp, `(document.querySelector(".okit-status-label")?.textContent || "").trim().startsWith(${q(text)})`, ms);
   if (!ok) throw new Error(`Status „${text}“ nicht erreicht`);
 }
 async function klick(cdp: Cdp, ausdruck: string): Promise<void> {

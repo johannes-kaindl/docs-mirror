@@ -28,7 +28,7 @@ For changes that touch the GUI, run the GUI smoke as well (`npm run smoke:gui`),
 
 ## Architecture constraint
 
-`src/core/**` must stay free of any `obsidian` import (`npm run check:pure` enforces it). All user-facing strings live in `src/i18n/strings.ts`, English canonical plus German.
+The plugin code lives in obsidian-kit (`src/apps/docs-mirror/`) and is vendored into `src/vendor/kit-app/docs-mirror/`; this repository carries only `src/main.ts`, `styles.css`, docs and the build. Change behaviour and user-facing strings (English canonical plus German) in the kit, tag it, then re-vendor with `sh tools/sync-kit.sh`; never edit vendored files by hand.
 
 ## License of contributions
 

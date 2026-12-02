@@ -2,6 +2,6 @@
   "source": "code-kit",
   "version": "0.97.0",
   "sha": "d472452",
-  "vendored": "settings.ts, i18n.ts, ignore.ts, sha256.ts, cooperative-yield.ts, busy-guard.ts, format-bytes.ts, rel-path.ts, fold-case.ts, split-list.ts, ensure-dir.ts, settings_schema.ts, num.ts, bytes-equal.ts, is-record.ts, error-message.ts, macrotask-pause.ts",
+  "vendored": "i18n.ts, ignore.ts, sha256.ts, cooperative-yield.ts, busy-guard.ts, format-bytes.ts, rel-path.ts, fold-case.ts, split-list.ts, ensure-dir.ts, settings_schema.ts, num.ts, bytes-equal.ts, is-record.ts, error-message.ts, settings.ts, macrotask-pause.ts",
   "license": "AGPL-3.0-or-later"
 }

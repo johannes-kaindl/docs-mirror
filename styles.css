@@ -1,4 +1,16 @@
-/* Docs Mirror — Präfix dmr-, nur Theme-Variablen (UI-STANDARD §3). */
+/* Erzeugt aus dem obsidian-kit: STATUS_INDICATOR_CSS (obsidian/status-indicator) und DOCS_MIRROR_CSS (apps/docs-mirror), wortgleich. Nicht von Hand ändern; Änderungen im Kit, dann neu vendoren. */
+
+.okit-status { display: flex; gap: var(--size-2-2); align-items: center; font-size: var(--font-ui-small); color: var(--text-muted); }
+.okit-status-icon { display: inline-flex; align-items: center; }
+.okit-status-icon svg { width: 14px; height: 14px; }
+.okit-status.is-ok .okit-status-icon { color: var(--text-success); }
+.okit-status.is-error .okit-status-icon { color: var(--text-error); }
+.okit-status.is-warning .okit-status-icon { color: var(--text-warning); }
+.okit-status.is-checking .okit-status-icon svg { animation: okit-status-spin 1.2s linear infinite; }
+@keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
+
+/* Docs Mirror: Präfix dmr-, nur Theme-Variablen (UI-STANDARD §3). */
 
 .dmr-view {
   display: flex;
@@ -20,26 +32,15 @@
 .dmr-actions button { flex: 1 1 auto; min-width: 0; }
 .dmr-hidden { display: none; }
 
-/* Status-Indikator: Form (Icon) UND Text UND Farbe; die Farbe allein trägt nichts. */
+/* Status-Indikator: der Kit-Baustein okit-status bringt Symbol, Farbe und Dreher (STATUS_INDICATOR_CSS); hier nur Platz und Umbruch in der Seitenleiste. */
 .dmr-status {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--size-4-2);
   flex: 0 0 auto;
   padding: var(--size-4-2) var(--size-4-3);
-  font-size: var(--font-ui-small);
 }
-.dmr-status-icon { display: inline-flex; align-items: center; }
-/* Umbruch nur an Wortgrenzen: die Basis ist das längste Wort. Passt es nicht neben das Icon, rutscht der Text in die
+/* Umbruch nur an Wortgrenzen: die Basis ist das längste Wort. Passt es nicht neben das Symbol, rutscht der Text in die
  * nächste Zeile; ein Wort bricht erst, wenn es allein breiter ist als die ganze Zeile. */
-.dmr-status-text { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; }
-.dmr-status.is-ok { color: var(--text-success); }
-.dmr-status.is-error { color: var(--text-error); }
-.dmr-status.is-warning { color: var(--text-warning); }
-.dmr-status.is-checking { color: var(--text-muted); }
-.dmr-status.is-checking svg { animation: dmr-spin 1s linear infinite; }
-@keyframes dmr-spin { to { transform: rotate(360deg); } }
+.dmr-status .okit-status-label { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; }
 
 .dmr-body {
   flex: 1 1 auto;
@@ -99,7 +100,3 @@
 .dmr-field-note { font-size: var(--font-ui-smaller); color: var(--text-muted); margin-top: var(--size-4-1); }
 .dmr-field-note.is-error { color: var(--text-error); }
 .dmr-field-note.is-warning { color: var(--text-warning); }
-
-@media (prefers-reduced-motion: reduce) {
-  .dmr-status.is-checking svg { animation: none; }
-}

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The status line of the sidebar uses the shared status indicator of the kit: only the icon carries the colour, the text stays muted, the spinner turns slightly slower, and the screen-reader label is the visible status text (before: "Status: …").
+- Internal: the whole plugin code moved to obsidian-kit; this repository keeps the manifest, the entry file and the stylesheet. Behaviour is unchanged apart from the status line.
+
 ## [0.2.0] — 2026-12-02
 
 ### Changed

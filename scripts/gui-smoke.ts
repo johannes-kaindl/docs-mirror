@@ -37,7 +37,7 @@ import { cwd } from "node:process";
 import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
 import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, clickReal, istAbgebrochen, notices, pollUntil, requireVisible, schliesseEinstellungen } from "../../tools/obsidian-cdp/cdp.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
-import { MB } from "../src/core/settings.js";
+import { MB } from "../src/vendor/kit-app/docs-mirror/core/settings.js";
 import { gegenprobeErreichbarkeit, messeErreichbarkeit, zeichnePflicht } from "../../tools/obsidian-cdp/pflichtpunkte.js";
 import { capture, setWindowSize } from "../../tools/obsidian-cdp/shot.js";
 
@@ -141,7 +141,8 @@ const skip = (kurz: string, grund: string): void => skipped(nm(kurz), grund);
 const unm = (kurz: string, grund: string): void => bilanz.unmeasured(nm(kurz), grund);
 
 const q = (s: unknown): string => JSON.stringify(s);
-const P = `app.plugins.plugins[${q(PLUGIN_ID)}]`;
+/** Der Controller der Kit-App (`main.ts` hält ihn); Plugin-Eigenes wie `manifest` und `saveData` liegt unter `.plugin`. */
+const P = `app.plugins.plugins[${q(PLUGIN_ID)}]?.controller`;
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /* ── Setup: Quellen und Vault ──────────────────────────────────────────────────────────────────────────────────────── */
@@ -169,7 +170,9 @@ function baueQuellen(): void {
   rmSync(SRC_BASE, { recursive: true, force: true });
   mkdirSync(SRC_BASE, { recursive: true });
   cpSync(FIXTURE_SOURCE, MAIN, { recursive: true });
-  // Was Git nicht trägt: node_modules (Name ist ignoriert), Symlink, große Datei.
+  // Was Git nicht trägt: node_modules und data.json (beide Namen sind ignoriert), Symlink, große Datei. data.json steht hier statt im Fixture:
+  // im frischen Checkout fehlte sie, und Punkt C zählte 2 statt 3 übersprungene Dateien (gemessen 2026-12-03 in einem neuen Arbeitsbaum).
+  writeFileSync(join(MAIN, "repo-alpha/docs/data.json"), '{"note": "Fremdtyp, darf nie im Vault landen"}\n');
   mkdirSync(join(MAIN, "repo-alpha/docs/node_modules/pkg"), { recursive: true });
   writeFileSync(join(MAIN, "repo-alpha/docs/node_modules/pkg/leak.md"), "# Leck\n\nDarf nie im Vault landen (node_modules).\n");
   mkdirSync(join(MAIN, "repo-beta/node_modules/dep/docs"), { recursive: true });
@@ -221,8 +224,8 @@ const ANSICHT = `
   for (const c of document.querySelectorAll(".dmr-counter")) counters[tx(c.querySelector(".dmr-counter-label"))] = Number(tx(c.querySelector(".dmr-counter-value")));
   return {
     present: Boolean(qs(".dmr-view")),
-    statusCls: st ? st.className : null, statusText: tx(qs(".dmr-status-text")), aria: st ? st.getAttribute("aria-label") : null,
-    svg: Boolean(qs(".dmr-status-icon svg")), svgCls: qs(".dmr-status-icon svg") ? qs(".dmr-status-icon svg").getAttribute("class") : null,
+    statusCls: st ? st.className : null, statusText: tx(qs(".okit-status-label")), aria: st ? st.getAttribute("aria-label") : null,
+    svg: Boolean(qs(".okit-status-icon svg")), svgCls: qs(".okit-status-icon svg") ? qs(".okit-status-icon svg").getAttribute("class") : null,
     primary: pr ? { text: tx(pr), cls: pr.className } : null,
     secondary: se ? { text: tx(se), hidden: se.classList.contains("dmr-hidden") } : null,
     groups: Array.from(document.querySelectorAll(".dmr-group")).map((d) => ({
@@ -242,7 +245,7 @@ async function lese(cdp: Cdp): Promise<Ansicht> {
 }
 
 async function warteStatus(cdp: Cdp, text: string, ms = 20000): Promise<boolean> {
-  const r = await pollUntil<{ ok: boolean }>(cdp, `const e = document.querySelector(".dmr-status-text"); return e && (e.textContent || "").trim().startsWith(${q(text)}) ? { ok: true } : null;`, ms, 100);
+  const r = await pollUntil<{ ok: boolean }>(cdp, `const e = document.querySelector(".okit-status-label"); return e && (e.textContent || "").trim().startsWith(${q(text)}) ? { ok: true } : null;`, ms, 100);
   return r !== null;
 }
 
@@ -461,7 +464,7 @@ async function main(): Promise<void> {
     `);
     const g0 = await cdp.evaluate<{ geladen: boolean; root: string; sync: boolean | null; last: unknown; version: string | null }>(`
       const p = ${P};
-      return { geladen: Boolean(p), root: p ? p.root : "?", sync: p ? p.settings.syncOnStart : null, last: p ? p.last : "?", version: p ? p.manifest.version : null };
+      return { geladen: Boolean(p), root: p ? p.root : "?", sync: p ? p.settings.syncOnStart : null, last: p ? p.last : "?", version: p ? p.plugin.manifest.version : null };
     `);
     rec("0", g0.geladen && g0.root === "" && g0.sync === false && g0.last === null, `geladen=${g0.geladen} · Version ${g0.version} · root=${q(g0.root)} · syncOnStart=${g0.sync} · last=${q(g0.last)} · ${klar.hinweis}`);
     if (!g0.geladen) throw new Error("Ohne geladenes Plugin ist jeder weitere Punkt gegenstandslos.");
@@ -470,11 +473,11 @@ async function main(): Promise<void> {
       const w = window; w.__smoke = { saves: { root: 0, data: 0 }, runs: 0 };
       const app0 = app; const origLs = app0.saveLocalStorage.bind(app0);
       app0.saveLocalStorage = (k, v) => { if (k === ${q(`${PLUGIN_ID}:root`)}) w.__smoke.saves.root += 1; return origLs(k, v); };
-      const p = ${P}; const origSave = p.saveData.bind(p);
-      p.saveData = (d) => { w.__smoke.saves.data += 1; return origSave(d); };
+      const p = ${P}; const origSave = p.plugin.saveData.bind(p.plugin);
+      p.plugin.saveData = (d) => { w.__smoke.saves.data += 1; return origSave(d); };
       const r = p.runner; const origRun = r.run.bind(r);
       r.run = (...a) => { w.__smoke.runs += 1; return origRun(...a); };
-      w.__smoke.undo = () => { app0.saveLocalStorage = origLs; p.saveData = origSave; r.run = origRun; };
+      w.__smoke.undo = () => { app0.saveLocalStorage = origLs; p.plugin.saveData = origSave; r.run = origRun; };
       return true;
     `);
 
@@ -819,8 +822,8 @@ async function main(): Promise<void> {
     await cdp.evaluate(`
       const w = window; const p = ${P}; const r = p.runner; const o = r.run.bind(r); w.__smoke.runs = 0;
       r.run = (...a) => { w.__smoke.runs += 1; return o(...a); };
-      const os = p.saveData.bind(p); p.saveData = (d) => { w.__smoke.saves.data += 1; return os(d); };
-      w.__smoke.undo = () => { r.run = o; p.saveData = os; };
+      const os = p.plugin.saveData.bind(p.plugin); p.plugin.saveData = (d) => { w.__smoke.saves.data += 1; return os(d); };
+      w.__smoke.undo = () => { r.run = o; p.plugin.saveData = os; };
       return true;
     `);
     await cdp.evaluate(`app.commands.executeCommandById("docs-mirror:open"); return true;`);
@@ -862,8 +865,8 @@ async function main(): Promise<void> {
         await ${P}.updateSettings({ includeDotFolders: ${q3Dot} });
         const w = window; const p = ${P}; const r = p.runner; const o = r.run.bind(r); w.__smoke.runs = 0;
         r.run = (...a) => { w.__smoke.runs += 1; return o(...a); };
-        const os = p.saveData.bind(p); p.saveData = (d) => { w.__smoke.saves.data += 1; return os(d); };
-        w.__smoke.undo = () => { r.run = o; p.saveData = os; };
+        const os = p.plugin.saveData.bind(p.plugin); p.plugin.saveData = (d) => { w.__smoke.saves.data += 1; return os(d); };
+        w.__smoke.undo = () => { r.run = o; p.plugin.saveData = os; };
         return true;
       `);
       await cdp.evaluate(`app.commands.executeCommandById("docs-mirror:open"); return true;`);
@@ -997,7 +1000,7 @@ async function main(): Promise<void> {
         const a = p.ansicht;
         if (!w) { mangel.push(`${p.zustand}: keine Erwartung`); continue; }
         if (a.statusText !== w.text) mangel.push(`${p.zustand}: Text ${q(a.statusText)}`);
-        if (a.aria !== `Status: ${w.text}`) mangel.push(`${p.zustand}: aria ${q(a.aria)}`);
+        if (a.aria !== w.text) mangel.push(`${p.zustand}: aria ${q(a.aria)}`);
         if (!a.svg) mangel.push(`${p.zustand}: kein Icon`);
         if (!(a.statusCls ?? "").includes(w.cls)) mangel.push(`${p.zustand}: Klasse ${q(a.statusCls)}`);
       }
@@ -1107,7 +1110,7 @@ async function main(): Promise<void> {
         await klick(cdp, PRIMAER);
         const q1Dialog = await leseDialog(cdp);
         await klickeDialogKnopf(cdp, "Run plan");
-        const q1Fertig = await warteRenderer(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const t = e ? (e.textContent || "").trim() : ""; return t.startsWith("Up to date") || t.startsWith("Error"); })()`, 120000, 200);
+        const q1Fertig = await warteRenderer(cdp, `(() => { const e = document.querySelector(".okit-status-label"); const t = e ? (e.textContent || "").trim() : ""; return t.startsWith("Up to date") || t.startsWith("Error"); })()`, 120000, 200);
         await sleep(500);
         const q1Ansicht = await lese(cdp);
         const nachQ1 = await vaultDateien(cdp);
@@ -1235,8 +1238,8 @@ async function main(): Promise<void> {
       await klick(cdp, PRIMAER);
       const dM = await leseDialog(cdp);
       await klickeDialogKnopf(cdp, "Run plan");
-      const laeuft = await warteRenderer(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const m = e && (e.textContent || "").match(/(\\d+) of (\\d+) files/); return m && Number(m[1]) >= 30; })()`, 30000, 40);
-      const progressText = await cdp.evaluate<string | null>(`const e = document.querySelector(".dmr-status-text"); return e ? (e.textContent || "").trim() : null;`);
+      const laeuft = await warteRenderer(cdp, `(() => { const e = document.querySelector(".okit-status-label"); const m = e && (e.textContent || "").match(/(\\d+) of (\\d+) files/); return m && Number(m[1]) >= 30; })()`, 30000, 40);
+      const progressText = await cdp.evaluate<string | null>(`const e = document.querySelector(".okit-status-label"); return e ? (e.textContent || "").trim() : null;`);
       await bild(cdp, "15-lauf-laeuft");
       await cdp.evaluate(`await app.plugins.disablePlugin(${q(PLUGIN_ID)}); return true;`);
       const z1 = zaehleGross(await vaultDateien(cdp));
@@ -1290,7 +1293,7 @@ async function main(): Promise<void> {
       await klick(cdp, PRIMAER);
       await leseDialog(cdp);
       await klickeDialogKnopf(cdp, "Run plan");
-      const l1 = await warteRenderer(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const m = e && (e.textContent || "").match(/(\\d+) of (\\d+) files/); return m && Number(m[1]) >= 5; })()`, 30000, 40);
+      const l1 = await warteRenderer(cdp, `(() => { const e = document.querySelector(".okit-status-label"); const m = e && (e.textContent || "").match(/(\\d+) of (\\d+) files/); return m && Number(m[1]) >= 5; })()`, 30000, 40);
       // P: eine Quelldatei wird WÄHREND des Laufs gelöscht, eine andere verlängert. Beide stehen am Ende der Reihenfolge (d9, Pfad-Sortierung)
       // und sind jetzt, bei den ersten Dateien, noch nicht geschrieben: der Lauf trifft sie erst nach der Änderung.
       const P_WEG = "bigrepo/docs/d9/f3999.md"; const P_LANG = "bigrepo/docs/d9/f3849.md"; const P_DANACH = "bigrepo/docs/d9/f3969.md";
@@ -1303,11 +1306,11 @@ async function main(): Promise<void> {
       await cdp.evaluate(`await app.vault.adapter.mkdir("bigrepo/docs/d9"); await app.vault.adapter.write(${q(Q4_FREMD)}, ${q(Q4_TEXT)}); return true;`);
       writeFileSync(join(BIG, P_LANG), `${pOrigLang}\nWährend des Laufs verlängert.\n`);
       const lauf1m = await cdp.evaluate<{ animationName: string | null; anim: number; zeit: number | null; spielt: string | null; kl: string | null; aria: string | null; text: string | null; primaer: string | null; sek: boolean | null; trans: string | null }>(`
-        const svg = document.querySelector(".dmr-status-icon svg"); window.__smoke.svg1 = svg; if (svg) svg.__smokeMarke = 1;
-        const a = document.getAnimations().filter((x) => x.animationName === "dmr-spin");
+        const svg = document.querySelector(".okit-status-icon svg"); window.__smoke.svg1 = svg; if (svg) svg.__smokeMarke = 1;
+        const a = document.getAnimations().filter((x) => x.animationName === "okit-status-spin");
         window.__smoke.t1 = a[0] ? a[0].currentTime : null; window.__smoke.stamp1 = performance.now();
         return { animationName: svg ? getComputedStyle(svg).animationName : null, anim: a.length, zeit: a[0] ? Number(a[0].currentTime) : null, spielt: a[0] ? a[0].playState : null, kl: document.querySelector(".dmr-status").className,
-          aria: document.querySelector(".dmr-status").getAttribute("aria-label"), text: (document.querySelector(".dmr-status-text").textContent || "").trim(),
+          aria: document.querySelector(".dmr-status").getAttribute("aria-label"), text: (document.querySelector(".okit-status-label").textContent || "").trim(),
           primaer: document.querySelector(".dmr-primary").textContent, sek: document.querySelector(".dmr-secondary").classList.contains("dmr-hidden"), trans: svg ? getComputedStyle(svg).transform : null };
       `);
       await bild(cdp, "16-lauf-laeuft-2");
@@ -1318,37 +1321,37 @@ async function main(): Promise<void> {
       const nWaehrend = await notices(cdp);
       await sleep(500);
       const lauf2m = await cdp.evaluate<{ gleich: boolean; zeit: number | null; verstrichen: number; trans: string | null; text: string | null; spielt: string | null }>(`
-        const svg = document.querySelector(".dmr-status-icon svg"); const a = document.getAnimations().filter((x) => x.animationName === "dmr-spin");
+        const svg = document.querySelector(".okit-status-icon svg"); const a = document.getAnimations().filter((x) => x.animationName === "okit-status-spin");
         return { gleich: svg === window.__smoke.svg1 && Boolean(svg && svg.__smokeMarke === 1), zeit: a[0] ? Number(a[0].currentTime) : null, verstrichen: performance.now() - window.__smoke.stamp1, trans: svg ? getComputedStyle(svg).transform : null,
-          text: (document.querySelector(".dmr-status-text").textContent || "").trim(), spielt: a[0] ? a[0].playState : null };
+          text: (document.querySelector(".okit-status-label").textContent || "").trim(), spielt: a[0] ? a[0].playState : null };
       `);
       // Zwei Proben im Abstand von 230 ms (die Periode ist 1 s: zwei Proben genau eine Periode auseinander sähen gleich aus).
-      const dreh1 = await cdp.evaluate<string | null>(`const svg = document.querySelector(".dmr-status-icon svg"); return svg ? getComputedStyle(svg).transform : null;`);
+      const dreh1 = await cdp.evaluate<string | null>(`const svg = document.querySelector(".okit-status-icon svg"); return svg ? getComputedStyle(svg).transform : null;`);
       await sleep(230);
-      const dreh2 = await cdp.evaluate<string | null>(`const svg = document.querySelector(".dmr-status-icon svg"); return svg ? getComputedStyle(svg).transform : null;`);
+      const dreh2 = await cdp.evaluate<string | null>(`const svg = document.querySelector(".okit-status-icon svg"); return svg ? getComputedStyle(svg).transform : null;`);
       const nochA = await cdp.evaluate<boolean>(`return ${P}.running;`);
       const t1 = lauf1m.zeit ?? -1; const t2 = lauf2m.zeit ?? -1;
-      recL(nochA, "K2", l1 && lauf1m.animationName === "dmr-spin" && lauf1m.anim >= 1 && lauf1m.spielt === "running" && /is-checking/.test(lauf1m.kl ?? "") && lauf1m.aria === `Status: ${lauf1m.text?.split(" · ")[0]}` && lauf1m.primaer === "Cancel" && lauf1m.sek === true && dreh1 !== null && dreh1 !== dreh2,
-        `Status ${q(lauf1m.text)} (Klasse ${q(lauf1m.kl)}, aria ${q(lauf1m.aria)}) · animationName=${q(lauf1m.animationName)} · Animationen dmr-spin ${lauf1m.anim}, Zustand ${q(lauf1m.spielt)} · Drehung im Abstand von 230 ms ${q(dreh1)} → ${q(dreh2)} · Primärknopf ${q(lauf1m.primaer)}, Sekundärknopf versteckt=${lauf1m.sek}`);
+      recL(nochA, "K2", l1 && lauf1m.animationName === "okit-status-spin" && lauf1m.anim >= 1 && lauf1m.spielt === "running" && /is-checking/.test(lauf1m.kl ?? "") && lauf1m.aria === lauf1m.text && lauf1m.primaer === "Cancel" && lauf1m.sek === true && dreh1 !== null && dreh1 !== dreh2,
+        `Status ${q(lauf1m.text)} (Klasse ${q(lauf1m.kl)}, aria ${q(lauf1m.aria)}) · animationName=${q(lauf1m.animationName)} · Animationen okit-status-spin ${lauf1m.anim}, Zustand ${q(lauf1m.spielt)} · Drehung im Abstand von 230 ms ${q(dreh1)} → ${q(dreh2)} · Primärknopf ${q(lauf1m.primaer)}, Sekundärknopf versteckt=${lauf1m.sek}`);
       recL(nochA, "O3a", lauf2m.gleich && t2 > t1 && t1 >= 0 && lauf2m.spielt === "running" && Math.abs((t2 - t1) - lauf2m.verstrichen) < 250,
         `nach ${Math.round(lauf2m.verstrichen)} ms und etlichen Fortschritts-Neuaufbauten: gleiches svg-Element=${lauf2m.gleich} · Animations-Uhr ${Math.round(t1)}→${Math.round(t2)} ms (Zuwachs ${Math.round(t2 - t1)} ms, erwartet ~${Math.round(lauf2m.verstrichen)}) · Status danach ${q(lauf2m.text)} · „läuft bereits“ bei weiterem Befehl: ${q(nWaehrend)}`);
       // O3b: prefers-reduced-motion
       await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
       await sleep(300);
       const reduziert = await cdp.evaluate<{ animationName: string | null; anim: number; media: boolean }>(`
-        const svg = document.querySelector(".dmr-status-icon svg"); return { animationName: svg ? getComputedStyle(svg).animationName : null, anim: document.getAnimations().filter((x) => x.animationName === "dmr-spin").length, media: window.matchMedia("(prefers-reduced-motion: reduce)").matches };
+        const svg = document.querySelector(".okit-status-icon svg"); return { animationName: svg ? getComputedStyle(svg).animationName : null, anim: document.getAnimations().filter((x) => x.animationName === "okit-status-spin").length, media: window.matchMedia("(prefers-reduced-motion: reduce)").matches };
       `);
       const nochB = await cdp.evaluate<boolean>(`return ${P}.running;`);
       await cdp.send("Emulation.setEmulatedMedia", { features: [] });
       await sleep(300);
-      const normal = await cdp.evaluate<{ animationName: string | null; media: boolean }>(`const svg = document.querySelector(".dmr-status-icon svg"); return { animationName: svg ? getComputedStyle(svg).animationName : null, media: window.matchMedia("(prefers-reduced-motion: reduce)").matches };`);
-      recL(nochB, "O3b", reduziert.media && reduziert.animationName === "none" && reduziert.anim === 0 && !normal.media && normal.animationName === "dmr-spin",
+      const normal = await cdp.evaluate<{ animationName: string | null; media: boolean }>(`const svg = document.querySelector(".okit-status-icon svg"); return { animationName: svg ? getComputedStyle(svg).animationName : null, media: window.matchMedia("(prefers-reduced-motion: reduce)").matches };`);
+      recL(nochB, "O3b", reduziert.media && reduziert.animationName === "none" && reduziert.anim === 0 && !normal.media && normal.animationName === "okit-status-spin",
         `reduce: media=${reduziert.media}, animationName=${q(reduziert.animationName)}, laufende Animationen ${reduziert.anim} · zurück: media=${normal.media}, animationName=${q(normal.animationName)}`);
 
       // O7: Wurzel MITTEN im Lauf wechseln; der Lauf muss den alten Baum zu Ende lesen.
       await cdp.evaluate(`${P}.setRoot(${q(SOLO)}); return true;`);
       const mitten = await cdp.evaluate<{ root: string; running: boolean }>(`return { root: ${P}.root, running: ${P}.running };`);
-      const fertig7 = await warteRenderer(cdp, `(() => { const e = document.querySelector(".dmr-status-text"); const t = e ? (e.textContent || "").trim() : ""; return t.startsWith("Up to date") || t.startsWith("Error"); })()`, 90000, 100);
+      const fertig7 = await warteRenderer(cdp, `(() => { const e = document.querySelector(".okit-status-label"); const t = e ? (e.textContent || "").trim() : ""; return t.startsWith("Up to date") || t.startsWith("Error"); })()`, 90000, 100);
       await sleep(600);
       const nach7 = await vaultDateien(cdp);
       const ans7 = await lese(cdp);

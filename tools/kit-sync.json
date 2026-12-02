@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.116.0"
+      "ref": "7133398"
     },
     "code-kit": {
       "ref": "0.97.0"
@@ -13,7 +13,6 @@
       "source": "code-kit",
       "from": "src/ts/pure",
       "modules": [
-        "settings",
         "i18n",
         "ignore",
         "sha256",
@@ -28,7 +27,8 @@
         "num",
         "bytes-equal",
         "is-record",
-        "error-message"
+        "error-message",
+        "settings"
       ]
     },
     {
@@ -45,14 +45,12 @@
       "from": "src/obsidian",
       "modules": [
         "help-setting",
-        "settings_walker",
-        "setting-body-host",
         "confirm",
-        "folder-suggest",
         "device-store",
         "plugin-language",
         "plugin-settings",
-        "sidebar-view"
+        "sidebar-view",
+        "status-indicator"
       ],
       "rewrite": [
         [
@@ -70,7 +68,88 @@
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": [
-        "obsidian-mock"
+        "obsidian-mock",
+        "kit-css"
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/docs-mirror",
+      "source": "obsidian-kit",
+      "from": "src/apps/docs-mirror",
+      "modules": [
+        "index",
+        "strings",
+        "styles"
+      ],
+      "rewrite": [
+        [
+          "../../obsidian/",
+          "../../kit-obsidian/"
+        ],
+        [
+          "../../vendor/code-kit/pure/",
+          "../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/docs-mirror/core",
+      "vendorJson": "src/vendor/kit-app/docs-mirror",
+      "source": "obsidian-kit",
+      "from": "src/apps/docs-mirror/core",
+      "modules": [
+        "settings",
+        "fingerprint",
+        "guards",
+        "manifest",
+        "run-info",
+        "vault-location",
+        "scan",
+        "plan",
+        "apply",
+        "runner",
+        "view-model"
+      ],
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/docs-mirror/obsidian",
+      "vendorJson": "src/vendor/kit-app/docs-mirror",
+      "source": "obsidian-kit",
+      "from": "src/apps/docs-mirror/obsidian",
+      "modules": [
+        "confirm-run",
+        "controller",
+        "device-state",
+        "plan-view",
+        "real-paths",
+        "settings-tab",
+        "source-fs",
+        "vault-io",
+        "view"
+      ],
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ]
       ]
     }
   ]
