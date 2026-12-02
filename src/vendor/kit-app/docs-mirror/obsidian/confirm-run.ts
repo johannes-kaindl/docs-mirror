@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/docs-mirror/obsidian/confirm-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/docs-mirror/obsidian/confirm-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { t, tn } from "../strings";
 import { getLang } from "../../../kit/i18n";

@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.116.0",
-  "sha": "7133398",
+  "version": "0.117.0",
+  "sha": "23393a7",
   "vendored": "help-setting.ts, confirm.ts, device-store.ts, plugin-language.ts, plugin-settings.ts, sidebar-view.ts, status-indicator.ts",
   "license": "AGPL-3.0-or-later"
 }

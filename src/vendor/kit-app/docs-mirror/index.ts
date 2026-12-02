@@ -1,13 +1,12 @@
-// vendored from obsidian-kit@0.116.0, src/apps/docs-mirror/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/docs-mirror/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Docs Mirror als App im Kit: spiegelt die Dokumentationsordner vieler Repos einseitig in einen eigenen Vault (desktop-only, die Quelle wird mit Node gelesen).
- *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountDocsMirror`) und `styles.css` (`STATUS_INDICATOR_CSS` und `DOCS_MIRROR_CSS`).
+ *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountDocsMirror`) und `styles.css` (`STATUS_INDICATOR_CSS` und `DOCS_MIRROR_CSS` aus `./styles`; der Index exportiert das CSS nicht, sonst läge es auch in `main.js`).
  *  Kein Export über das Haupt-Barrel; vendort wird `src/apps/docs-mirror/` über `tools/kit-sync` nach `src/vendor/kit-app/docs-mirror/`. */
 import type { Plugin } from "obsidian";
 import { initPluginLanguage } from "../../kit-obsidian/plugin-language";
 import { DOCS_MIRROR_STRINGS } from "./strings";
 import { DocsMirrorController } from "./obsidian/controller";
 
-export { DOCS_MIRROR_CSS } from "./styles";
 export { DOCS_MIRROR_STRINGS, DOCS_MIRROR_STRINGS_EN, DOCS_MIRROR_STRINGS_DE } from "./strings";
 export { DocsMirrorController } from "./obsidian/controller";
 

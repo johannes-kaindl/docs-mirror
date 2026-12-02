@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/docs-mirror/core/fingerprint.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/docs-mirror/core/fingerprint.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { sha256HexUtf8 } from "../../../kit/sha256";
 import type { DocsMirrorSettings } from "./settings";
 

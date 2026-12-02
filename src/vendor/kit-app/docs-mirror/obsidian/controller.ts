@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { FileSystemAdapter, Notice, Platform, type App, type Plugin } from "obsidian";
 import { t } from "../strings";
 import type { ConfirmReason } from "../core/guards";
