@@ -37,6 +37,7 @@ import { cwd } from "node:process";
 import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
 import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, clickReal, istAbgebrochen, notices, pollUntil, requireVisible, schliesseEinstellungen } from "../../tools/obsidian-cdp/cdp.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
+import { MB } from "../src/core/settings.js";
 import { gegenprobeErreichbarkeit, messeErreichbarkeit, zeichnePflicht } from "../../tools/obsidian-cdp/pflichtpunkte.js";
 import { capture, setWindowSize } from "../../tools/obsidian-cdp/shot.js";
 
@@ -559,7 +560,7 @@ async function main(): Promise<void> {
       await fuelleFeld(ctx9, "Largest file", "5");
       await sleep(400);
       const sGueltig = await cdp.evaluate<{ data: number; max: number }>(`return { data: window.__smoke.saves.data, max: ${P}.settings.maxFileBytes };`);
-      rec("O9c", s1.root === 1 && s1.stored === MAIN && s2 === 0 && sUng.data === 0 && sUng.max === 5 * 1024 * 1024 && sGueltig.data === 0,
+      rec("O9c", s1.root === 1 && s1.stored === MAIN && s2 === 0 && sUng.data === 0 && sUng.max === 5 * MB && sGueltig.data === 0,
         `Wurzel setzen (${f1.blurMitFokus ? "echtes blur" : "Fenster ohne Systemfokus: blur-Ereignis vom Treiber gesendet"}): ${s1.root} Schreibzugriff(e) auf den Wurzel-Schlüssel, gespeichert=${q(s1.stored === MAIN ? "ja" : s1.stored)} · derselbe Wert nochmal: ${s2} · „Largest file“ ungültig „abc“: saveData ${sUng.data}×, Wert ${sUng.max} · gültig „5“ (gleich dem Stand): saveData ${sGueltig.data}×`);
       rec("O9d", fehlerNotiz !== null && /Enter a valid number/.test(fehlerNotiz),
         `Hinweiszeile nach ungültigem Wert: ${q(fehlerNotiz)} (im Beschreibungsbereich, nach setDesc des Hatch gezeichnet)`);
