@@ -387,6 +387,17 @@ async function bild(cdp: Cdp, name: string): Promise<void> {
   }
 }
 
+/** Zweite Aufnahme im hellen Schema (Abnahme hell und dunkel in EINEM Lauf unter dem Lock): Schema über das Hauptfenster umstellen, `ziel` aufnehmen, zurückstellen.
+ *  Nur mit `--bilder`; ändert nichts, was ein Prüfpunkt liest. */
+async function bildHell(cdp: Cdp, ziel: Cdp, name: string): Promise<void> {
+  if (!bilderDir) return;
+  const setze = (schema: string): string => `app.vault.setConfig("theme", ${q(schema)}); app.updateTheme(); app.workspace.trigger("css-change"); await new Promise((r) => setTimeout(r, 500)); return true;`;
+  const vorher = await cdp.evaluate<string>(`return app.vault.getConfig("theme") || "obsidian";`);
+  await cdp.evaluate(setze("moonstone"));
+  await bild(ziel, `${name}-hell`);
+  await cdp.evaluate(setze(vorher));
+}
+
 /* ── Hauptablauf ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** Einstellung ändern (Fingerabdruck wechselt) und neu planen: der Plan wartet auf Bestätigung. */
@@ -535,6 +546,7 @@ async function main(): Promise<void> {
       rec("O9b", aufruf.ok && gleich && nativ.length >= 10 && erste === "Help" && notizNativ.n >= 1 && notizNeu.n === notizNativ.n,
         `${nativ.length} Zeilen, erste ${q(erste)} · nach update() ${neu.length} Zeilen, gleich=${gleich}${gleich ? "" : ` (vorher=${q(nativ)} nachher=${q(neu)})`} · Hinweise vorher ${notizNativ.n}, nachher ${notizNeu.n}${aufruf.fehler ? ` · Fehler ${aufruf.fehler}` : ""}`);
       await bild(ctx9.s, "02-einstellungen");
+      await bildHell(cdp, ctx9.s, "02-einstellungen");
       // Q6: der Schwellentext im Tab (die Zeile über ihren Namen gefunden, nicht über den Wortlaut der Beschreibung)
       const schwelle = await ctx9.s.evaluate<{ name: string | null; desc: string | null }>(`
         const it = Array.from(document.querySelectorAll(".setting-item")).find((s) => ((s.querySelector(".setting-item-name") || {}).textContent || "").trim() === "Confirmation threshold");
@@ -638,6 +650,7 @@ async function main(): Promise<void> {
       c.counters["New"] === MIRROR.length && c.counters["Skipped"] === 3 && c.counters["Errors"] === 0,
       `Status ${q(c.statusText)} · fehlende Kopien ${q(fehlende)} · verbotene im Vault ${q(verboten)} · Inhalt ungleich ${q(ungleich)} · Temp-Reste ${tmpRest.length} · Zähler New=${c.counters["New"]}, Skipped=${c.counters["Skipped"]} (Symlink, große Datei, Fremdtyp), Errors=${c.counters["Errors"]} · Vault hat ${nachC.length} Dateien`);
     await bild(cdp, "05-ergebnis-erster-lauf");
+    await bildHell(cdp, cdp, "05-ergebnis-erster-lauf");
 
     console.log("\nD · Zeitstempel");
     const abw: string[] = []; let maxAbw = 0;
