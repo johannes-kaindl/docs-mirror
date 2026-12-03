@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-03
+
 ### Changed
 
 - The status line of the sidebar uses the shared status indicator of the kit: only the icon carries the colour, the text stays muted, the spinner turns slightly slower, and the screen-reader label is the visible status text (before: "Status: …").
