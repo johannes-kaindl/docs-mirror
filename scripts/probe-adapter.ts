@@ -1,6 +1,6 @@
 /**
  * Adapter-Messung (Task 10, Step 1) — misst am LAUFENDEN Obsidian, wie `app.vault.adapter` sich bei den Schreib-
- * operationen verhält, auf die `createVaultPort` und die Schreibfolge aus `src/core/apply.ts` bauen.
+ * operationen verhält, auf die `createVaultPort` und die Schreibfolge aus der App im obsidian-kit (`src/apps/docs-mirror/core/apply.ts`) bauen.
  * Braucht das Plugin nicht (die Aufrufe gehen direkt an den Adapter). Schreibt nur unter `dmr-probe/` und
  * `.obsidian/plugins/dmr-probe/` des Staging-Vaults und räumt beides am Ende weg.
  *
