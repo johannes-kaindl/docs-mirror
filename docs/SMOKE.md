@@ -6,6 +6,8 @@ Ablauf: `npm run build`, `npm run smoke:gui -- --setup`, Zweitinstanz starten (R
 
 Bedienung: Der Treiber klickt mit echten Mausereignissen (`clickReal`) auf die Knöpfe der Seitenleiste, die Zusammenfassungen, die Kästchen, die Dialogknöpfe und die Schalter im Tab. Die Wurzel setzt er über das Feld im Einstellungs-Tab (füllen, verlassen), Schalter über Klick. Direkt über die Plugin-Schnittstelle (`setRoot`, `updateSettings`, `notify`) läuft nur, was der Zeitpunkt verlangt: der Wurzelwechsel mitten im Lauf und die Einstellungs-Änderung, die einen Plan erzwingt.
 
+**Abnahme des Umzugs ins obsidian-kit (2026-12-03, Welle 41):** Stand `d8ddfd6`, App vom Tag obsidian-kit 0.117.0 (code-kit 0.97.0), `main.js` md5 bc341136d3f04ea9fbfaa30a0c80e2f3, Obsidian 1.15.1, Port 9814: 47 grün, 0 rot, 1 übersprungen (O12), 0 nichts gemessen von 48 Punkten (115 s), ein Lauf. Einstellungsseite und Seitenleiste nach dem ersten Lauf zusätzlich im hellen Schema aufgenommen und angesehen. Tests und Quellpfade, die weiter unten ohne Vorsatz stehen, meinen den Stand vor dem Umzug; heute liegen sie im obsidian-kit unter `src/apps/docs-mirror/` und `tests/apps/docs-mirror/`.
+
 ## Punkte
 
 Baseline-Lauf vor dem Fokus-Fix: 37 grün, 1 rot (O4c), 1 übersprungen, 0 nichts gemessen. Bilanz nach dem Fokus-Fix und der Nacharbeit (Obsidian 1.15.0): 41 grün, 0 rot, 1 übersprungen, 0 nichts gemessen von 42 Punkten (rund 95 s).

@@ -995,7 +995,7 @@ async function main(): Promise<void> {
       const g = (typeof Platform !== "undefined") ? Platform : null;
       return { hatGlobal: Boolean(g), isDesktopApp: g ? Boolean(g.isDesktopApp) : null, ueberModul: m && m.Platform ? Boolean(m.Platform.isDesktopApp) : null };
     `);
-    skip("O12", `Platform.isDesktopApp lässt sich in der Zweitinstanz nicht auf false stellen: das Plugin bindet \`Platform\` aus dem Modul „obsidian“, das Obsidian nur den Plugins bereitstellt (window.require("obsidian") im Renderer: ${plat.ueberModul === null ? "nicht auflösbar" : "isDesktopApp=" + plat.ueberModul}; globales Platform: ${plat.hatGlobal ? "da" : "fehlt"}); der Mobil-Fall ist gegen den Mock getestet (tests/main.test.ts), im Container ist die Linux-Desktop-App ebenfalls isDesktopApp=true`);
+    skip("O12", `Platform.isDesktopApp lässt sich in der Zweitinstanz nicht auf false stellen: das Plugin bindet \`Platform\` aus dem Modul „obsidian“, das Obsidian nur den Plugins bereitstellt (window.require("obsidian") im Renderer: ${plat.ueberModul === null ? "nicht auflösbar" : "isDesktopApp=" + plat.ueberModul}; globales Platform: ${plat.hatGlobal ? "da" : "fehlt"}); der Mobil-Fall ist gegen den Mock getestet (tests/apps/docs-mirror/main.test.ts im obsidian-kit), im Container ist die Linux-Desktop-App ebenfalls isDesktopApp=true`);
 
     /* ── K (Status in allen Zuständen) ─────────────────────────────────────────────────────────────────────────── */
     {
