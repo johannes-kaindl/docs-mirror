@@ -4,7 +4,7 @@ Orientierung für KI-Agenten und Mitwirkende an diesem Repository. Workspace-wei
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
-**Stand 2026-12-03:** 0.2.0 ist der letzte Release; auf `main` zusätzlich der Umzug des gesamten Fachcodes ins Kit (Welle 41, App `docs-mirror`), noch nicht released. Im Store ist der Eintrag Entwurf, bis Johannes „Publish“ drückt. GUI-Smoke: `docs/SMOKE.md`; Nutzer-Doku unter `docs/`.
+**Stand 2026-12-03:** 0.3.0 ist der letzte Release (Tag auf origin, am 2026-12-04 nachgemessen), mit dem Umzug des gesamten Fachcodes ins Kit (Welle 41, App `docs-mirror`). Im Store ist der Eintrag Entwurf, bis Johannes „Publish“ drückt. GUI-Smoke: `docs/SMOKE.md`; Nutzer-Doku unter `docs/`.
 
 **Stand 2026-12-04:** Auf Branch `feat/cli` (nicht released) sind `docs-mirror:status`, `docs-mirror:plan` und `docs-mirror:cancel` am Obsidian-CLI angebunden (App im Kit, Pin auf den Commit des Kit-Branches `feat/rk-docs-mirror`, nach dessen Merge auf den Tag heben); Beweis am echten CLI nur auf einem Gerät ohne Quellordner, README § „Command line“.
 
