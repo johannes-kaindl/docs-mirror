@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/docs-mirror/obsidian/device-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/docs-mirror/obsidian/device-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { parseManifest, type Manifest } from "../core/manifest";
 import { parseRunInfo, type RunInfo } from "../core/run-info";
@@ -18,7 +18,7 @@ export interface DeviceStateOptions {
  *  Lesen fängt Würfe (Kit). `save` wirft bewusst bei einem Schreibfehler (Speicher voll) oder einem Wert, den Obsidian nicht behielt: der Runner meldet ihn
  *  als Fehler (`trySave`); das ist der benannte Unterschied als Ergebniswert (`if (!r.ok) throw`), kein zweiter Baustein. Ein leerer Text wird als „nichts“
  *  gespeichert, denn Obsidian verwirft `""` ohnehin. */
-export function createDeviceState(app: App, pluginId: string, opts: DeviceStateOptions = {}): DeviceState & { setRoot(root: string): void } {
+export function createDeviceState(app: App, pluginId: string, opts: DeviceStateOptions = {}): DeviceState & { setRoot(root: string): void; manifestSize(): number } {
   const store = createDeviceStore(app, pluginId, { separator: ":" });
   const text = (v: string | null): string | null => (v === "" ? null : v);
   const json = (v: unknown): string | null => (v === null ? null : JSON.stringify(v));
@@ -42,6 +42,9 @@ export function createDeviceState(app: App, pluginId: string, opts: DeviceStateO
   return {
     setRoot(value) {
       root.set(value);
+    },
+    manifestSize() {
+      return Object.keys(manifest.get() ?? {}).length;
     },
     load() {
       return Promise.resolve({ root: root.get(), manifest: manifest.get(), fingerprint: fingerprint.get(), last: last.get() });

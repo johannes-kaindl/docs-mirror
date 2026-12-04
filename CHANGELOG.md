@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Command line (Obsidian 1.12.2 or newer): `docs-mirror:status` shows the state, the counts of the last run and selected settings, `docs-mirror:plan` reads the sync plan that waits for confirmation, and `docs-mirror:cancel` tells a running sync to stop (with `dry-run`). Starting a sync and running a plan stay in the app.
+
+### Changed
+
+- Kit pins move to obsidian-kit 0.121.0 plus the command binding of the app and code-kit 0.103.0.
+
 ## [0.3.0] — 2026-12-03
 
 ### Changed

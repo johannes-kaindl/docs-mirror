@@ -1,0 +1,152 @@
+// vendored from obsidian-kit@0.121.0, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** Die Befehle von Docs Mirror am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Plan,
+ *  Zustand und Abbruch sind dieselben Funktionen des Controllers, die Seitenleiste und ihr Knopf rufen. Die Texte sind Englisch und laufen nicht über die
+ *  Sprachtexte des Plugins. Einen Lauf (`sync`) gibt es hier nicht: Er scannt eine beliebig große Quelle, seine Dauer ist nicht gemessen, und der Runner
+ *  hat keinen Einstieg, der nur plant und nichts speichert. Das Anwenden eines wartenden Plans bleibt in der Seitenleiste. */
+import type { Plugin } from "obsidian";
+import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
+import { cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
+import type { ConfirmReason } from "../core/guards";
+import type { PlanClass, PlanItem } from "../core/plan";
+import { GROUP_ORDER, isOverwritable } from "../core/view-model";
+import type { DocsMirrorController } from "./controller";
+
+const DEFAULT_LIMIT = 50;
+
+const LIMIT: CliParamSpec = { name: "limit", value: "<n>", description: `At most this many paths per group (default ${DEFAULT_LIMIT}).` };
+
+const REASONS: Record<ConfirmReason, string> = {
+  "first-run": "this is the first run on this device",
+  threshold: "many files would be deleted",
+  "settings-changed": "the settings or the source folder changed since the last run",
+  "total-size": "the mirror would exceed the total size limit",
+  conflicts: "there are conflicts",
+};
+
+const NOTES: Record<NonNullable<PlanItem["reason"]>, string> = {
+  "vault-missing": "missing in the vault",
+  "type-change": "a folder lies at the target path",
+  "case-collision": "another name differs only in case or Unicode form",
+  unreadable: "cannot be read",
+  "orphan-modified": "gone in the source but changed in the vault, kept",
+};
+
+const noteOf = (it: PlanItem): string | undefined => {
+  if (it.reason !== undefined) return NOTES[it.reason];
+  return it.cls === "conflict" ? "a file the plugin did not write lies at the target path" : undefined;
+};
+
+const idle = (host: DocsMirrorController): string => {
+  if (host.isRunning()) return "A sync run is under way; no plan is waiting for confirmation.";
+  if (!host.isConfigured()) return "No sync plan is waiting for confirmation: this device has no source folder yet; set it in the settings of the plugin.";
+  return "No sync plan is waiting for confirmation.";
+};
+
+function readPlan(host: DocsMirrorController, call: CliCall): CliOutcome {
+  const limit = cliNumberParam(call.values, "limit", { fallback: DEFAULT_LIMIT, min: 1, whole: true });
+  const pending = host.waitingPlan();
+  if (pending === null) {
+    return { summary: idle(host), effect: "none", data: { waiting: false, state: host.status(), reasons: [], groups: [] } };
+  }
+  const { plan, reasons } = pending;
+  const groups = GROUP_ORDER.flatMap((cls: PlanClass) => {
+    const all = plan.items.filter((i) => i.cls === cls);
+    if (all.length === 0) return [];
+    const items = all.slice(0, limit).map((i) => {
+      const note = noteOf(i);
+      return { path: i.path, ...(i.reason === undefined ? {} : { reason: i.reason }), ...(note === undefined ? {} : { note }), overwritable: isOverwritable(i) };
+    });
+    return [{ class: cls, total: all.length, truncated: all.length > items.length, items }];
+  });
+  const counted = groups.map((g) => `${g.total} ${g.class}`);
+  if (plan.counts.unchanged > 0) counted.push(`${plan.counts.unchanged} unchanged`);
+  return {
+    summary: `A sync plan is waiting for confirmation (${reasons.join(", ")}): ${counted.join(", ")}. Run it in the sidebar of the plugin.`,
+    effect: "none",
+    details: [
+      ...reasons.map((r) => `reason ${r}: ${REASONS[r]}`),
+      ...groups.flatMap((g) => [
+        ...g.items.map((i) => `${g.class}: ${i.path}${"note" in i ? ` (${i.note})` : ""}`),
+        ...(g.truncated ? [`${g.class}: ${g.total - g.items.length} more not shown (limit=${limit})`] : []),
+      ]),
+      ...(plan.unchecked > 0 ? [`${plan.unchecked} mirrored files lie under an unreadable source folder and were not checked`] : []),
+    ],
+    data: {
+      waiting: true, state: host.status(), reasons, counts: plan.counts, groups,
+      mirror_bytes: plan.mirrorBytes, write_bytes: plan.totalBytes, skipped: plan.skipped, unchecked: plan.unchecked,
+    },
+  };
+}
+
+/** Probelauf und Lauf berichten gleich; nur der Lauf ruft den Abbruch. */
+function cancel(host: DocsMirrorController, apply: boolean): CliOutcome {
+  if (!host.canCancel()) {
+    const summary = host.isRunning() ? "The running sync was already told to stop." : "No sync run is under way.";
+    return { summary, effect: "unchanged", data: { running: host.isRunning() } };
+  }
+  if (apply) host.cancel();
+  return {
+    summary: apply ? "Told the running sync to stop: the file it is writing is finished, no further file is started." : "Would tell the running sync to stop.",
+    effect: "changed",
+    data: { running: true },
+  };
+}
+
+export function docsMirrorCliActions(host: DocsMirrorController): CliAction[] {
+  return [
+    {
+      name: "plan",
+      description: "Read the sync plan that waits for confirmation, as the run that stopped computed it: the reasons and, per group, the paths relative to the source folder. Only reads; running the plan stays in the sidebar of the plugin.",
+      writes: false,
+      params: [LIMIT],
+      run: (call) => readPlan(host, call),
+    },
+    {
+      name: "cancel",
+      description: "Tell the running sync to stop, like the Cancel button: the file it is writing is finished and no further file is started. Writes no vault file itself.",
+      writes: true,
+      dryRun: true,
+      stateOnly: true,
+      preview: () => cancel(host, false),
+      run: () => cancel(host, true),
+    },
+  ];
+}
+
+/** Was der Statusbefehl zeigt: Zustand, Zähler und ausgewählte Einstellungen. Der Quellordner selbst bleibt ungenannt. */
+export function docsMirrorCliState(host: DocsMirrorController): Record<string, unknown> {
+  const s = host.settings;
+  const last = host.lastRun();
+  const pending = host.waitingPlan();
+  return {
+    state: host.status(),
+    configured: host.isConfigured(),
+    running: host.isRunning(),
+    plan_waiting: pending !== null,
+    waiting_reasons: pending === null || pending.reasons.length === 0 ? "none" : pending.reasons.join(", "),
+    mirrored_files: host.mirroredFiles(),
+    last_run: last === null ? "never" : new Date(last.at).toISOString(),
+    ...(last === null ? {} : {
+      last_run_ok: last.ok,
+      last_created: last.counts.created,
+      last_updated: last.counts.updated,
+      last_unchanged: last.counts.unchanged,
+      last_deleted: last.counts.deleted,
+      last_overwritten: last.counts.overwritten,
+      last_skipped: last.counts.skipped,
+      last_errors: last.counts.errors,
+    }),
+    sync_on_start: s.syncOnStart,
+    folder_patterns: cliStateText(s.patterns.join(", ")),
+    file_types: cliStateText(s.extensions.join(", ")),
+    include_dot_folders: s.includeDotFolders,
+    max_file_bytes: s.maxFileBytes,
+    max_total_bytes: s.maxTotalBytes,
+    delete_threshold_files: s.deleteThresholdFiles,
+    delete_threshold_percent: s.deleteThresholdPercent,
+  };
+}
+
+export function registerDocsMirrorCli(plugin: Plugin, host: DocsMirrorController): CliRegistration {
+  return registerCliActions(plugin, docsMirrorCliActions(host), { state: () => docsMirrorCliState(host) });
+}

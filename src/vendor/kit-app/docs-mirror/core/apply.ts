@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/docs-mirror/core/apply.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/docs-mirror/core/apply.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { errorMessage } from "../../../kit/error-message";
 import { createCooperativeYield, type NowPort } from "../../../kit/cooperative-yield";
 import { sha256Hex } from "../../../kit/sha256";

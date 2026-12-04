@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { formatBytes } from "../../../kit/format-bytes";
 import { getLang } from "../../../kit/i18n";
 import { t, tn, type StringKey } from "../strings";
@@ -86,7 +86,7 @@ const STATUS_LOOK: Record<RunStatus, { phase: ViewStatusPhase; key: StringKey }>
 };
 
 /** Reihenfolge der Gruppen in der Vorschau; `unchanged` steht als Zahl, nicht als Gruppe. */
-const GROUP_ORDER: PlanClass[] = ["new", "changed", "delete", "vault-modified", "conflict", "vault-only"];
+export const GROUP_ORDER: readonly PlanClass[] = ["new", "changed", "delete", "vault-modified", "conflict", "vault-only"];
 const OPEN: ReadonlySet<PlanClass> = new Set<PlanClass>(["delete", "vault-modified"]);
 /** Nur diese Schlüssel kann der Runner als Fehlertext eines Laufs speichern; alles andere (Altdaten, defekter Speicher) wird generisch. */
 const KNOWN_ERRORS: ReadonlySet<string> = new Set(["status.unreachable", "notice.blocked.empty", "notice.failed", "notice.partial"]);

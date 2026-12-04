@@ -19,6 +19,8 @@ describe("DocsMirrorPlugin (Verdrahtung)", () => {
     expect(Object.keys(seen.views)).toEqual(["docs-mirror-view"]);
     expect(seen.settingTabs).toHaveLength(1);
     expect(plugin.controller.settings.syncOnStart).toBe(false);
+    expect(plugin.controller.cli.defects).toEqual([]);
+    expect(plugin.controller.cli.commands).toEqual(["docs-mirror:status", "docs-mirror:plan", "docs-mirror:cancel"]);
     seen.registered.forEach((cb) => cb());
   });
 

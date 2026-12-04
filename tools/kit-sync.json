@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.117.0"
+      "ref": "9108b23adc4cb52af4938000f1aa1120f98ff31a"
     },
     "code-kit": {
-      "ref": "0.97.0"
+      "ref": "0.103.0"
     }
   },
   "targets": [
@@ -28,7 +28,8 @@
         "bytes-equal",
         "is-record",
         "error-message",
-        "settings"
+        "settings",
+        "cli-contract"
       ]
     },
     {
@@ -44,6 +45,7 @@
       "source": "obsidian-kit",
       "from": "src/obsidian",
       "modules": [
+        "cli-actions",
         "help-setting",
         "confirm",
         "device-store",
@@ -127,6 +129,7 @@
       "source": "obsidian-kit",
       "from": "src/apps/docs-mirror/obsidian",
       "modules": [
+        "cli",
         "confirm-run",
         "controller",
         "device-state",

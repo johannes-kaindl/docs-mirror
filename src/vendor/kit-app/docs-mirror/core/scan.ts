@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/docs-mirror/core/scan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/docs-mirror/core/scan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { foldCase } from "../../../kit/fold-case";
 import { matchIgnore, parsePatterns, type IgnoreRule } from "../../../kit/ignore";
 import type { DocsMirrorSettings } from "./settings";

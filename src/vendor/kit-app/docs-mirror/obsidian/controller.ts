@@ -1,9 +1,12 @@
-// vendored from obsidian-kit@0.117.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { FileSystemAdapter, Notice, Platform, type App, type Plugin } from "obsidian";
 import { t } from "../strings";
 import type { ConfirmReason } from "../core/guards";
-import { statusOf, type RunInfo } from "../core/run-info";
+import { statusOf, type RunInfo, type RunStatus } from "../core/run-info";
 import { createRunner, type Progress, type Runner, type RunnerDeps, type RunOutcome } from "../core/runner";
+import type { Plan } from "../core/plan";
+import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
+import { registerDocsMirrorCli } from "./cli";
 import { loadSettings, validateRoot, type DocsMirrorSettings, type RootCheck } from "../core/settings";
 import { buildViewModel, isOverwritable, type RunProgress, type ViewModel } from "../core/view-model";
 import { confirmRun } from "./confirm-run";
@@ -33,6 +36,8 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   };
   /** Baut den Runner; austauschbar für Tests. */
   makeRunner: (deps: RunnerDeps) => Runner = createRunner;
+  /** Ergebnis der Anmeldung am Obsidian-CLI (leer, wo die App `registerCliHandler` nicht kennt). */
+  cli!: CliRegistration;
 
   private runner!: Runner;
   private device!: ReturnType<typeof createDeviceState>;
@@ -91,6 +96,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     this.plugin.addCommand({ id: "show-plan", name: t("command.showPlan"), callback: () => { void this.showPlan(); } });
     this.plugin.addRibbonIcon("folder-sync", t("command.open"), () => { void activateView(this.app); });
     this.plugin.addSettingTab(new DocsMirrorSettingTab(this.app, this.plugin, this));
+    this.cli = registerDocsMirrorCli(this.plugin, this);
 
     // Der Startlauf beginnt erst, wenn der Arbeitsbereich steht, und nach einer Atempause; er öffnet nie ein Modal.
     if (this.settings.syncOnStart) {
@@ -116,25 +122,47 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   /* ── Host der Ansicht ───────────────────────────────────── */
 
   viewModel(): ViewModel {
-    const pending = this.runner.pending();
-    const waiting = !this.running && pending !== null;
+    const pending = this.waitingPlan();
+    return buildViewModel({
+      status: this.status(),
+      last: this.last,
+      plan: pending?.plan ?? null,
+      progress: this.progress,
+      waiting: pending !== null,
+      reasons: pending?.reasons ?? [],
+    }, { time: (ms) => new Date(ms).toLocaleString(getLang()) });
+  }
+
+  /* ── Auskunft (Ansicht und CLI) ─────────────────────────── */
+
+  /** Der Plan, der auf eine Bestätigung wartet, mit seinen Gründen; während eines Laufs wartet keiner. */
+  waitingPlan(): { plan: Plan; reasons: ConfirmReason[] } | null {
+    const plan = this.runner.pending();
+    return this.running || plan === null ? null : { plan, reasons: [...this.waitingReasons] };
+  }
+
+  status(): RunStatus {
     const last = this.last;
-    const status = statusOf({
+    return statusOf({
       configured: validateRoot(this.root).ok,
       running: this.running,
-      waiting,
+      waiting: this.waitingPlan() !== null,
       last,
       reachable: !(last !== null && !last.ok && last.error === "status.unreachable"),
     });
-    return buildViewModel({
-      status,
-      last,
-      plan: waiting ? pending : null,
-      progress: this.progress,
-      waiting,
-      reasons: waiting ? this.waitingReasons : [],
-    }, { time: (ms) => new Date(ms).toLocaleString(getLang()) });
   }
+
+  isConfigured(): boolean { return validateRoot(this.root).ok; }
+
+  isRunning(): boolean { return this.running; }
+
+  /** Läuft ein Lauf, dem noch kein Abbruch gesagt wurde? */
+  canCancel(): boolean { return this.running && this.abort !== null && !this.abort.signal.aborted; }
+
+  lastRun(): RunInfo | null { return this.last; }
+
+  /** Zahl der Dateien im gerätelokalen Manifest (was das Plugin gespiegelt hat). */
+  mirroredFiles(): number { return this.device.manifestSize(); }
 
   onChange(cb: () => void): () => void {
     this.listeners.add(cb);
