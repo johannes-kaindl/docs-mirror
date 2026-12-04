@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.121.0",
-  "sha": "9108b23",
+  "version": "0.123.0",
+  "sha": "3bdc7ae",
   "vendored": "index.ts, strings.ts, styles.ts, settings.ts, fingerprint.ts, guards.ts, manifest.ts, run-info.ts, vault-location.ts, scan.ts, plan.ts, apply.ts, runner.ts, view-model.ts, cli.ts, confirm-run.ts, controller.ts, device-state.ts, plan-view.ts, real-paths.ts, settings-tab.ts, source-fs.ts, vault-io.ts, view.ts",
   "license": "AGPL-3.0-or-later"
 }

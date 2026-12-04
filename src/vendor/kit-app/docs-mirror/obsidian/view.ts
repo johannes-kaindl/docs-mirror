@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/docs-mirror/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.123.0, src/apps/docs-mirror/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ItemView, type App, type WorkspaceLeaf } from "obsidian";
 import { t } from "../strings";
 import type { ViewModel } from "../core/view-model";

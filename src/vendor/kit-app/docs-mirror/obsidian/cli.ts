@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.123.0, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Docs Mirror am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Plan,
  *  Zustand und Abbruch sind dieselben Funktionen des Controllers, die Seitenleiste und ihr Knopf rufen. Die Texte sind Englisch und laufen nicht über die
  *  Sprachtexte des Plugins. Einen Lauf (`sync`) gibt es hier nicht: Er scannt eine beliebig große Quelle, seine Dauer ist nicht gemessen, und der Runner

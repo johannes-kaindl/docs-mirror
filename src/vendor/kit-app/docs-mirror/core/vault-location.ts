@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/docs-mirror/core/vault-location.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.123.0, src/apps/docs-mirror/core/vault-location.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { foldCase } from "../../../kit/fold-case";
 
 /** Wo der Vault zur Quellwurzel liegt. `below`: unterhalb der Wurzel (`rel` relativ zur Wurzel, NFC, `/`-getrennt);

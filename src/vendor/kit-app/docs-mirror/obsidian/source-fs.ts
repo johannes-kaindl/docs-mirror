@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/docs-mirror/obsidian/source-fs.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.123.0, src/apps/docs-mirror/obsidian/source-fs.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Platform } from "obsidian";
 import type { SourceEntry, SourcePort } from "../core/scan";
 
