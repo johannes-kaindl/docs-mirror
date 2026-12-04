@@ -4,13 +4,13 @@
 
 **Copies the `docs` folders of many repositories, one way, into a small Obsidian vault that you can read on desktop and phone.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.11.4%2B%20%C2%B7%20desktop%20only-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20%C2%B7%20desktop%20only-7c3aed)
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/docs-mirror/main/docs/images/hero.png" width="820" alt="Obsidian with the mirrored repository docs in the file explorer, one mirrored note open, and the Docs Mirror sidebar showing a sync plan that waits for confirmation"></p>
 
 The repositories stay the source of truth. The vault is a reading view: it is never written back into a repository.
 
-Version 0.1.0. The plugin is desktop-only because it reads the source folders with Node.js. On your phone, read the vault through Obsidian Sync; the plugin does not run there.
+The plugin is desktop-only because it reads the source folders with Node.js. On your phone, read the vault through Obsidian Sync; the plugin does not run there.
 
 ## What it does
 
@@ -64,6 +64,56 @@ Step by step with the reasons behind it: [Getting started](https://github.com/jo
 - **Sync docs now:** runs a sync. The sidebar button does the same.
 - **Show sync plan:** opens the sidebar with a plan that is waiting for confirmation. If no plan is waiting, it says so. All commands, buttons and messages: [docs/reference-commands.md](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-commands.md).
 
+## Command line
+
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. For a vault that is not the default vault, put `vault=<name>` **in front of** the command; otherwise the answer is `Error: Command … not found`. The exit code of the command line is 0 even when a call fails: an error is a line `Error: …` on standard output, or `"ok":false` with `format=json`.
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `docs-mirror:status` | `format=json` | Reads: the state (as in the sidebar), whether this device has a source folder, whether a plan is waiting and why, the counts of the last run, the number of mirrored files and selected settings. The source folder itself is not shown |
+| `docs-mirror:plan` | `limit=` (paths per group, default 50), `format=json` | Reads: the sync plan that waits for confirmation, with its reasons and the paths relative to the source folder. No waiting plan, or a run under way: an empty answer that says so |
+| `docs-mirror:cancel` | `dry-run`, `format=json` | Tells a running sync to stop, like the **Cancel** button. Without a run, or when the run was already told to stop, it answers `unchanged` |
+
+Starting a sync and running a waiting plan are not available on the command line: both stay in the app. Setting the source folder stays in the settings.
+
+The examples come from a device without a source folder (answers shortened where marked with `…`):
+
+```text
+$ obsidian docs-mirror:status
+docs-mirror 0.3.0: 3 commands, contract 1
+…
+state state: not-configured
+state configured: false
+state running: false
+state plan_waiting: false
+state waiting_reasons: none
+state mirrored_files: 0
+state last_run: never
+state sync_on_start: true
+state folder_patterns: **/docs, **/handbook
+…
+
+$ obsidian docs-mirror:plan
+No sync plan is waiting for confirmation: this device has no source folder yet; set it in the settings of the plugin.
+
+$ obsidian docs-mirror:plan format=json
+{"contract":1,"ok":true,"command":"docs-mirror:plan","effect":"none","paths":[],"data":{"waiting":false,"state":"not-configured","reasons":[],"groups":[]}}
+
+$ obsidian docs-mirror:cancel dry-run format=json
+{"contract":1,"ok":true,"command":"docs-mirror:cancel","effect":"none","paths":[],"dry_run":true,"planned":{"effect":"unchanged","paths":[]},"state_only":true,"data":{"running":false}}
+
+$ obsidian docs-mirror:cancel
+No sync run is under way.
+
+$ obsidian docs-mirror:plan limit=0 format=json
+{"contract":1,"ok":false,"command":"docs-mirror:plan","error":{"code":"usage","message":"parameter \"limit\" has to be a whole number from 1 up, got \"0\""}}
+
+$ obsidian docs-mirror:status bogus=1
+Error: unknown parameter: bogus (usage) Usage: docs-mirror:status [format=json]
+```
+
+- **Besides the answer**, `cancel` writes no vault file itself. The run it stops finishes the file it is working on and starts no further one; if it was already writing, it saves its record of mirrored files and the last run on the device.
+
 ## Configuration
 
 All settings are in Settings → Docs Mirror. The source root is stored per device and must be set on each device; the other settings are saved in the plugin's `data.json`.
@@ -75,7 +125,7 @@ All settings are in Settings → Docs Mirror. The source root is stored per devi
 - **Excluded names:** folder and file names that are never mirrored, separated by commas. Defaults: `node_modules`, `.git`, `dist`, `build`, `__pycache__`, `.venv`.
 - **File types:** extensions that are mirrored, separated by commas. Defaults: `md`, `canvas`, `base`, `png`, `jpg`, `jpeg`, `gif`, `svg`, `webp`, `pdf`.
 - **Largest file:** files above this size are skipped. Given in megabytes. Default: 5 MB.
-- **Total size limit:** a run that would leave more data in the vault than this asks for confirmation first. Given in megabytes. Default: 1024 MB (1 GB).
+- **Total size limit:** a run that would leave more data in the vault than this asks for confirmation first. Given in megabytes. Default: 1000 MB (1 GB).
 - **Confirmation threshold:** a run that deletes at least this many files, and at least a fifth of the mirrored files, asks for confirmation first. Default: 20 files. The one-fifth share is fixed and not adjustable.
 - **Dot folders:** include folders whose names start with a dot. Off by default.
 - **Sync when the vault starts:** run a sync two seconds after the workspace is ready. Off by default. If the run needs confirmation, it waits in the sidebar and shows a notice instead of a dialog. The start run is skipped silently if a run, a confirmation or a waiting plan already exists. Every setting in detail: [Settings reference](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-settings.md).
@@ -112,7 +162,7 @@ New here? Start with [Getting started](https://github.com/johannes-kaindl/docs-m
 
 ## Status
 
-Version 0.1.0, the first release. The store listing is pending.
+Released versions and their changes are listed in the [changelog](CHANGELOG.md). The store listing is pending.
 
 ## Contributing
 

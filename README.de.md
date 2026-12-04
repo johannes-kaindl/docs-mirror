@@ -4,13 +4,13 @@
 
 **Kopiert die `docs`-Ordner vieler Repositories einseitig in einen kleinen Obsidian-Vault, den du auf Desktop und Telefon lesen kannst.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.11.4%2B%20%C2%B7%20desktop%20only-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20%C2%B7%20desktop%20only-7c3aed)
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/docs-mirror/main/docs/images/hero.png" width="820" alt="Obsidian mit den gespiegelten Repository-Docs im Dateibaum, einer geöffneten gespiegelten Notiz und der Docs-Mirror-Seitenleiste mit einem Sync-Plan, der auf Bestätigung wartet"></p>
 
 Die Repositories bleiben die Quelle der Wahrheit. Der Vault ist eine Leseansicht: Er wird nie zurück in ein Repository geschrieben.
 
-Version 0.1.0. Das Plugin läuft nur auf dem Desktop, weil es die Quellordner mit Node.js liest. Auf dem Telefon liest du den Vault über Obsidian Sync; dort läuft das Plugin nicht.
+Das Plugin läuft nur auf dem Desktop, weil es die Quellordner mit Node.js liest. Auf dem Telefon liest du den Vault über Obsidian Sync; dort läuft das Plugin nicht.
 
 ## Was es tut
 
@@ -64,6 +64,56 @@ Schritt für Schritt mit den Gründen dahinter (englisch): [Getting started](htt
 - **Docs jetzt synchronisieren:** startet einen Lauf. Der Knopf in der Seitenleiste tut dasselbe.
 - **Sync-Plan anzeigen:** öffnet die Seitenleiste mit dem Plan, der auf Bestätigung wartet. Wartet kein Plan, sagt es das. Alle Befehle, Knöpfe und Meldungen (englisch): [docs/reference-commands.md](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-commands.md).
 
+## Kommandozeile
+
+Das Plugin ergänzt Befehle an der Kommandozeile von Obsidian (sie muss in den allgemeinen Einstellungen von Obsidian eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.15.1). Aufruf: `obsidian <befehl>`; die Befehle arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Für einen Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl; sonst lautet die Antwort `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei Fehlern 0: Ein Fehler steht als Zeile `Error: …` auf der Standardausgabe bzw. mit `format=json` als `"ok":false`.
+
+| Befehl | Parameter | Was er tut |
+|---|---|---|
+| `docs-mirror:status` | `format=json` | Liest: den Zustand (wie in der Seitenleiste), ob dieses Gerät einen Quellordner hat, ob ein Plan wartet und warum, die Zahlen des letzten Laufs, die Zahl der gespiegelten Dateien und ausgewählte Einstellungen. Der Quellordner selbst wird nicht gezeigt |
+| `docs-mirror:plan` | `limit=` (Pfade je Gruppe, Standard 50), `format=json` | Liest: den Sync-Plan, der auf Bestätigung wartet, mit seinen Gründen und den Pfaden relativ zum Quellordner. Wartet keiner oder läuft ein Lauf, sagt die leere Antwort das |
+| `docs-mirror:cancel` | `dry-run`, `format=json` | Sagt einem laufenden Abgleich, dass er aufhören soll, wie der Knopf **Abbrechen**. Ohne Lauf, oder wenn ihm das schon gesagt wurde, lautet die Antwort `unchanged` |
+
+Einen Abgleich starten und einen wartenden Plan ausführen geht an der Kommandozeile nicht: beides bleibt in der App. Der Quellordner wird weiter in den Einstellungen gesetzt.
+
+Die Beispiele stammen von einem Gerät ohne Quellordner (mit `…` gekürzt):
+
+```text
+$ obsidian docs-mirror:status
+docs-mirror 0.3.0: 3 commands, contract 1
+…
+state state: not-configured
+state configured: false
+state running: false
+state plan_waiting: false
+state waiting_reasons: none
+state mirrored_files: 0
+state last_run: never
+state sync_on_start: true
+state folder_patterns: **/docs, **/handbook
+…
+
+$ obsidian docs-mirror:plan
+No sync plan is waiting for confirmation: this device has no source folder yet; set it in the settings of the plugin.
+
+$ obsidian docs-mirror:plan format=json
+{"contract":1,"ok":true,"command":"docs-mirror:plan","effect":"none","paths":[],"data":{"waiting":false,"state":"not-configured","reasons":[],"groups":[]}}
+
+$ obsidian docs-mirror:cancel dry-run format=json
+{"contract":1,"ok":true,"command":"docs-mirror:cancel","effect":"none","paths":[],"dry_run":true,"planned":{"effect":"unchanged","paths":[]},"state_only":true,"data":{"running":false}}
+
+$ obsidian docs-mirror:cancel
+No sync run is under way.
+
+$ obsidian docs-mirror:plan limit=0 format=json
+{"contract":1,"ok":false,"command":"docs-mirror:plan","error":{"code":"usage","message":"parameter \"limit\" has to be a whole number from 1 up, got \"0\""}}
+
+$ obsidian docs-mirror:status bogus=1
+Error: unknown parameter: bogus (usage) Usage: docs-mirror:status [format=json]
+```
+
+- **Neben der Antwort** schreibt `cancel` selbst keine Datei im Vault. Der angehaltene Lauf bringt die Datei zu Ende, an der er arbeitet, und beginnt keine weitere; hat er schon geschrieben, speichert er seine Liste der gespiegelten Dateien und den letzten Lauf auf dem Gerät.
+
 ## Konfiguration
 
 Alle Einstellungen stehen unter Einstellungen → Docs Mirror. Der Quellordner wird gerätelokal gespeichert und muss auf jedem Gerät gesetzt werden; die übrigen Einstellungen liegen in der `data.json` des Plugins.
@@ -75,7 +125,7 @@ Alle Einstellungen stehen unter Einstellungen → Docs Mirror. Der Quellordner w
 - **Ausgeschlossene Namen:** Ordner- und Dateinamen, die nie gespiegelt werden, durch Komma getrennt. Standard: `node_modules`, `.git`, `dist`, `build`, `__pycache__`, `.venv`.
 - **Dateitypen:** Dateiendungen, die gespiegelt werden, durch Komma getrennt. Standard: `md`, `canvas`, `base`, `png`, `jpg`, `jpeg`, `gif`, `svg`, `webp`, `pdf`.
 - **Größte Datei:** Dateien über dieser Größe werden übersprungen. Angabe in Megabyte. Standard: 5 MB.
-- **Gesamtgrößen-Grenze:** ein Lauf, der den gespiegelten Vault über diese Größe brächte, fragt vorher nach. Angabe in Megabyte. Standard: 1024 MB (1 GB).
+- **Gesamtgrößen-Grenze:** ein Lauf, der den gespiegelten Vault über diese Größe brächte, fragt vorher nach. Angabe in Megabyte. Standard: 1000 MB (1 GB).
 - **Schwelle für Bestätigung:** ein Lauf, der mindestens so viele Dateien löscht und dabei mindestens ein Fünftel der gespiegelten Dateien trifft, fragt vorher nach. Standard: 20 Dateien. Der Fünftel-Anteil ist fest und nicht einstellbar.
 - **Punkt-Ordner:** Ordner einbeziehen, deren Name mit einem Punkt beginnt. Standardmäßig aus.
 - **Beim Vault-Start synchronisieren:** zwei Sekunden nach dem Laden des Arbeitsbereichs einen Lauf starten. Standardmäßig aus. Braucht der Lauf eine Bestätigung, wartet er in der Seitenleiste und zeigt eine Mitteilung statt eines Fensters. Ist schon ein Lauf, eine Bestätigung oder ein wartender Plan vorhanden, entfällt der Startlauf still. Jede Einstellung im Einzelnen (englisch): [Settings reference](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-settings.md).
@@ -112,7 +162,7 @@ Neu hier? Beginne mit [Getting started](https://github.com/johannes-kaindl/docs-
 
 ## Stand
 
-Version 0.1.0, das erste Release. Der Store-Eintrag ist in Vorbereitung.
+Die veröffentlichten Versionen und ihre Änderungen stehen im [Changelog](CHANGELOG.md) (englisch). Der Store-Eintrag ist in Vorbereitung.
 
 ## Mitwirken
 

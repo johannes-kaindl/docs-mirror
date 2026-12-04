@@ -6,6 +6,8 @@ Orientierung für KI-Agenten und Mitwirkende an diesem Repository. Workspace-wei
 
 **Stand 2026-12-03:** 0.2.0 ist der letzte Release; auf `main` zusätzlich der Umzug des gesamten Fachcodes ins Kit (Welle 41, App `docs-mirror`), noch nicht released. Im Store ist der Eintrag Entwurf, bis Johannes „Publish“ drückt. GUI-Smoke: `docs/SMOKE.md`; Nutzer-Doku unter `docs/`.
 
+**Stand 2026-12-04:** Auf Branch `feat/cli` (nicht released) sind `docs-mirror:status`, `docs-mirror:plan` und `docs-mirror:cancel` am Obsidian-CLI angebunden (App im Kit, Pin auf den Commit des Kit-Branches `feat/rk-docs-mirror`, nach dessen Merge auf den Tag heben); Beweis am echten CLI nur auf einem Gerät ohne Quellordner, README § „Command line“.
+
 ## Project character
 
 **Projekt:** `docs-mirror` (Docs Mirror), ein Obsidian-Plugin, das die `docs`-Ordner vieler Repos einseitig (Repo nach Vault) in einen kleinen, eigenen Vault spiegelt. Desktop-only, weil die Quelle mit Node `fs` gelesen wird. Auslöser sind ein Befehl, der Knopf in der Seitenleiste und der Schalter „Beim Vault-Start synchronisieren“ (Standard aus); kein Dauerlauf, kein Dateiwächter. Das Telefon bekommt die Dateien über Obsidian Sync, nicht über das Plugin. Autor: Johannes Kaindl.
