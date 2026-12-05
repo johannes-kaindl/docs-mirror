@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.123.0, src/apps/docs-mirror/core/run-info.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/docs-mirror/core/run-info.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 export interface RunCounts {
   created: number;
   updated: number;

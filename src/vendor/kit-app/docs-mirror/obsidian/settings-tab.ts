@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.123.0, src/apps/docs-mirror/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/docs-mirror/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { PluginSettingTab, type App, type Plugin, type Setting, type SettingDefinitionItem } from "obsidian";
 import { t, tn, type StringKey } from "../strings";
 import { getLang } from "../../../kit/i18n";

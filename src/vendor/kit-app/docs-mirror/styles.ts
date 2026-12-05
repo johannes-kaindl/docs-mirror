@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.123.0, src/apps/docs-mirror/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/docs-mirror/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Stylesheet von Docs Mirror (Präfix `dmr-`): Seitenleiste und Einstellungs-Tab, nur Theme-Variablen, kein `!important`, kein `:has()` (UI-STANDARD §3). Das Plugin kopiert die Konstante in seine `styles.css` (Store-Artefakt),
  *  davor `STATUS_INDICATOR_CSS` des Bausteins `status-indicator`; `tests/apps/docs-mirror/styles.test.ts` hält die Regelmenge zusammen. */
 export const DOCS_MIRROR_CSS = `/* Docs Mirror: Präfix dmr-, nur Theme-Variablen (UI-STANDARD §3). */
