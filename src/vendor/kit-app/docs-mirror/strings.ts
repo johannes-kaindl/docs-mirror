@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Docs Mirror (UI-STANDARD §10): EN kanonisch, DE vollständig (der Typ erzwingt die Schlüsselmenge, `tests/apps/docs-mirror/strings.test.ts` die Platzhalter).
  *  Platzhalter sind positional ({0}, {1}, …), wie im Kit-`t`. Zählformen: `<base>.one` bei genau 1, sonst `<base>.many`; `tn` wählt die Form. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`). */
 import { t as kitT } from "../../kit/i18n";

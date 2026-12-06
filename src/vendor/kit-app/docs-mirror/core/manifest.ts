@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/core/manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/core/manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { checkRelPath } from "../../../kit/rel-path";
 
 /** Gerätelokales Manifest: was das Plugin gespiegelt hat. Nur Einträge darin darf das Plugin löschen. */

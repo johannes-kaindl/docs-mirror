@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/obsidian/device-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/obsidian/device-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { parseManifest, type Manifest } from "../core/manifest";
 import { parseRunInfo, type RunInfo } from "../core/run-info";

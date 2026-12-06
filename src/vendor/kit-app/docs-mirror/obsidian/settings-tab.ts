@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungen von Docs Mirror. Die Seite baut die Kit-Übersicht (`settings-overview`) aus zwei Fachbereichen: „Quelle“ (was gespiegelt wird) und „Lauf“ (wann ein Lauf startet und wann er vorher fragt).
 // Zehn Zeilen: eine Seite mit Abschnitten, keine Unterseiten. K1: Ordnermuster, ausgeschlossene Namen und Dateitypen sind Kit-Zeilenlisten (ein Eintrag je Zeile, Hinweis je Zeile); K5: die Größen und die
 // Schwelle sind native Zahlenfelder mit Grenzen und Vorgabe (außerhalb der Grenzen speichert Obsidian nichts, das Feld behält die Eingabe). Nur die Wurzel bleibt ein eigenes Feld (Pfad außerhalb des Vaults,

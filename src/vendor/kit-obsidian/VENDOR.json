@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.135.0",
-  "sha": "38a70b4",
+  "version": "0.136.0",
+  "sha": "1d73562",
   "vendored": "cli-actions.ts, help-setting.ts, confirm.ts, device-store.ts, plugin-language.ts, plugin-settings.ts, sidebar-view.ts, status-indicator.ts, folder-suggest.ts, line-list-setting.ts, plan-card.ts, setting-body-host.ts, setting-status.ts, settings-overview.ts, settings_walker.ts",
   "license": "AGPL-3.0-or-later"
 }

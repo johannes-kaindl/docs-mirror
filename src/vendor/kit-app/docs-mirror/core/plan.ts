@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { sha256Hex } from "../../../kit/sha256";
 import type { Manifest, ManifestEntry } from "./manifest";
 import { foldCase as fold } from "../../../kit/fold-case";
