@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/docs-mirror/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { check, validateSettings, type FieldCheck } from "../../../kit/settings_schema";
 
 export interface DocsMirrorSettings {

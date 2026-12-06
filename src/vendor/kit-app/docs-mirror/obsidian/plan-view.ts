@@ -1,84 +1,39 @@
-// vendored from obsidian-kit@0.126.0, src/apps/docs-mirror/obsidian/plan-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/obsidian/plan-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { tn, t } from "../strings";
-import type { GroupRow, ViewGroup, ViewModel } from "../core/view-model";
+import type { ViewGroup, ViewModel } from "../core/view-model";
+import { renderPlanCard, type PlanCardGroup, type PlanCardModel, type PlanCardSelection } from "../../../kit-obsidian/plan-card";
 
-/** Welche Konflikte der Mensch zum Überschreiben angekreuzt hat. `all` gilt für jeden überschreibbaren Konflikt des
- *  Plans, auch für die, die die Kappung nicht zeigt; dann sind die Kästchen gesetzt und gesperrt. */
-export interface OverwriteSelection {
-  all: boolean;
-  paths: Set<string>;
+/** Welche Konflikte der Mensch zum Überschreiben angekreuzt hat (Schlüssel sind die Pfade). */
+export type OverwriteSelection = PlanCardSelection;
+
+/** Die Gruppen des ViewModels in der Form der Plan-Karte; Zeilenschlüssel ist der Pfad. */
+export function planCardGroups(groups: readonly ViewGroup[]): PlanCardGroup[] {
+  return groups.map((g) => ({
+    id: g.cls,
+    label: g.label,
+    open: g.open,
+    separate: g.separate,
+    hint: g.hint,
+    more: g.more,
+    rows: g.rows.map((r) => ({ key: r.path, label: r.path, note: r.note, overwritable: r.overwritable })),
+  }));
 }
 
-/** Stabiler Schlüssel jedes Bedienelements im Körper (Klasse `dmr-focusable`): so findet die Ansicht den Fokus nach dem Neuaufbau wieder. */
-export const FOCUS_ATTR = "data-dmr-focus";
-/** Klasse der Gruppe, in der ein fokussierbares Element steht: Rückfall des Fokus, wenn das Element nach dem Neuaufbau fehlt. */
-export const GROUP_ATTR = "data-dmr-group";
-
-interface Box {
-  path: string;
-  input: HTMLInputElement;
-}
-
-/** Info-/Ergebnis-Karte nach der Blaupause (UI-STANDARD §8) mit einem nativen `<details>` je Gruppe. Die Funktion
- *  entscheidet nichts: alles Sichtbare kommt fertig aus dem ViewModel. */
-export function renderPlan(parent: HTMLElement, vm: ViewModel, sel: OverwriteSelection, openState: Map<string, boolean> = new Map()): void {
-  const card = parent.createDiv({ cls: "dmr-card dmr-plan" });
-  card.createEl("h3", { cls: "dmr-card-heading", text: t("view.planHeading") });
-  for (const reason of vm.reasons) card.createDiv({ cls: "dmr-reason", text: reason });
-  for (const note of vm.notes) card.createDiv({ cls: "dmr-note", text: note });
-  if (vm.unchanged > 0) card.createDiv({ cls: "dmr-note", text: tn("plan.unchanged", vm.unchanged) });
-
-  const boxes: Box[] = [];
-  const sync = (): void => {
-    for (const b of boxes) {
-      b.input.checked = sel.all || sel.paths.has(b.path);
-      b.input.disabled = sel.all;
-    }
+function planCardModel(vm: ViewModel): PlanCardModel {
+  return {
+    heading: t("view.planHeading"),
+    reasons: vm.reasons,
+    notes: vm.notes,
+    unchanged: { count: vm.unchanged, text: (n) => tn("plan.unchanged", n) },
+    groups: planCardGroups(vm.groups),
   };
-  for (const g of vm.groups) renderGroup(card, g, sel, boxes, sync, openState);
-  sync();
 }
 
-function renderGroup(card: HTMLElement, g: ViewGroup, sel: OverwriteSelection, boxes: Box[], sync: () => void, openState: Map<string, boolean>): void {
-  const open = openState.get(g.cls) ?? g.open;
-  const details = card.createEl("details", {
-    cls: g.separate ? "dmr-group is-separate" : "dmr-group",
-    attr: open ? { open: "" } : {},
+/** Die Plan-Karte des Kits (`obsidian/plan-card`) mit den Texten von Docs Mirror. Die Funktion entscheidet nichts: alles Sichtbare kommt fertig aus dem ViewModel,
+ *  die Kappung der Pfade (`MAX_PATHS_PER_GROUP`) auch. */
+export function renderPlan(parent: HTMLElement, vm: ViewModel, sel: OverwriteSelection, openState: Map<string, boolean> = new Map()): void {
+  renderPlanCard(parent, planCardModel(vm), {
+    openState,
+    overwrite: { selection: sel, allLabel: t("view.overwriteAll"), noneLabel: t("view.overwriteNone"), boxLabel: (path) => `${t("view.overwrite")}: ${path}` },
   });
-  // Was der Mensch auf- oder zuklappt, bleibt beim nächsten Rendern so.
-  details.addEventListener("toggle", () => { openState.set(g.cls, details.open); });
-  details.createEl("summary", { cls: "dmr-group-summary dmr-focusable", text: g.label, attr: { [FOCUS_ATTR]: `summary:${g.cls}`, [GROUP_ATTR]: g.cls } });
-  if (g.hint !== null) details.createDiv({ cls: "dmr-hint", text: g.hint });
-
-  if (g.rows.some((r) => r.overwritable)) {
-    const bar = details.createDiv({ cls: "dmr-overwrite-bar" });
-    bar.createEl("button", { cls: "dmr-focusable", text: t("view.overwriteAll"), attr: { [FOCUS_ATTR]: `all:${g.cls}`, [GROUP_ATTR]: g.cls } }).addEventListener("click", () => {
-      sel.all = true;
-      sync();
-    });
-    bar.createEl("button", { cls: "dmr-focusable", text: t("view.overwriteNone"), attr: { [FOCUS_ATTR]: `none:${g.cls}`, [GROUP_ATTR]: g.cls } }).addEventListener("click", () => {
-      sel.all = false;
-      sel.paths.clear();
-      sync();
-    });
-  }
-
-  const list = details.createDiv({ cls: "dmr-rows" });
-  for (const row of g.rows) renderRow(list, row, sel, boxes, g.cls);
-  if (g.more !== null) details.createDiv({ cls: "dmr-more", text: g.more });
-}
-
-function renderRow(list: HTMLElement, row: GroupRow, sel: OverwriteSelection, boxes: Box[], groupCls: string): void {
-  const el = list.createDiv({ cls: "dmr-row" });
-  if (row.overwritable) {
-    const input = el.createEl("input", { cls: "dmr-overwrite dmr-focusable", attr: { type: "checkbox", "aria-label": `${t("view.overwrite")}: ${row.path}`, [FOCUS_ATTR]: `overwrite:${row.path}`, [GROUP_ATTR]: groupCls } });
-    input.addEventListener("change", () => {
-      if (sel.all) return;
-      if (input.checked) sel.paths.add(row.path);
-      else sel.paths.delete(row.path);
-    });
-    boxes.push({ path: row.path, input });
-  }
-  el.createSpan({ cls: "dmr-path", text: row.path });
-  if (row.note !== null) el.createDiv({ cls: "dmr-row-note", text: row.note });
 }

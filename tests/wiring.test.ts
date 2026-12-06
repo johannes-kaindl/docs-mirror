@@ -24,8 +24,16 @@ describe("DocsMirrorPlugin (Verdrahtung)", () => {
     seen.registered.forEach((cb) => cb());
   });
 
-  it("styles.css carries every vendored kit stylesheet constant (STATUS_INDICATOR_CSS, DOCS_MIRROR_CSS)", () => {
-    expect(findVendoredCss("src/vendor").map((v) => v.name).sort()).toEqual(["DOCS_MIRROR_CSS", "STATUS_INDICATOR_CSS"]);
+  it("styles.css carries every vendored kit stylesheet constant (every *_CSS constant under src/vendor)", () => {
+    expect(findVendoredCss("src/vendor").map((v) => v.name).sort()).toEqual([
+      "DOCS_MIRROR_CSS",
+      "LINE_LIST_CSS",
+      "PLAN_CARD_CSS",
+      "SETTINGS_OVERVIEW_CSS",
+      "SETTING_BODY_HOST_CSS",
+      "SETTING_STATUS_CSS",
+      "STATUS_INDICATOR_CSS",
+    ]);
     expect(missingKitCss("src/vendor", readFileSync("styles.css", "utf8"))).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/docs-mirror/obsidian/real-paths.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/obsidian/real-paths.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Platform } from "obsidian";
 
 /** Das Teilstück von `node:fs`, das die Pfadauflösung braucht. */

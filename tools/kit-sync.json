@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.126.0"
+      "ref": "0.135.0"
     },
     "code-kit": {
-      "ref": "0.105.0"
+      "ref": "0.115.0"
     }
   },
   "targets": [
@@ -52,7 +52,14 @@
         "plugin-language",
         "plugin-settings",
         "sidebar-view",
-        "status-indicator"
+        "status-indicator",
+        "folder-suggest",
+        "line-list-setting",
+        "plan-card",
+        "setting-body-host",
+        "setting-status",
+        "settings-overview",
+        "settings_walker"
       ],
       "rewrite": [
         [

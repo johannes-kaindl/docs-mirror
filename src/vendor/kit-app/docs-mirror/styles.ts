@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.126.0, src/apps/docs-mirror/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Stylesheet von Docs Mirror (Präfix `dmr-`): Seitenleiste und Einstellungs-Tab, nur Theme-Variablen, kein `!important`, kein `:has()` (UI-STANDARD §3). Das Plugin kopiert die Konstante in seine `styles.css` (Store-Artefakt),
- *  davor `STATUS_INDICATOR_CSS` des Bausteins `status-indicator`; `tests/apps/docs-mirror/styles.test.ts` hält die Regelmenge zusammen. */
+ *  davor `STATUS_INDICATOR_CSS` des Bausteins `status-indicator` und `PLAN_CARD_CSS` des Bausteins `plan-card`; `tests/apps/docs-mirror/styles.test.ts` hält die Regelmenge zusammen. */
 export const DOCS_MIRROR_CSS = `/* Docs Mirror: Präfix dmr-, nur Theme-Variablen (UI-STANDARD §3). */
 
 .dmr-view {
@@ -56,31 +56,7 @@ export const DOCS_MIRROR_CSS = `/* Docs Mirror: Präfix dmr-, nur Theme-Variable
 .dmr-card-heading { margin: 0 0 var(--size-4-2); font-size: var(--font-ui-medium); }
 /* Die Zeitangabe steht in der Zeile unter der Beschriftung und bricht nur an Leerzeichen; ist sie breiter als die Karte, bricht sie, statt abgeschnitten zu werden (gemessen bei 140 px Seitenleiste, 2026-10-31). */
 .dmr-last-time { display: inline-block; max-width: 100%; overflow-wrap: break-word; }
-.dmr-reason { color: var(--text-normal); font-size: var(--font-ui-small); margin-bottom: var(--size-4-1); }
-.dmr-note { color: var(--text-muted); font-size: var(--font-ui-small); margin-bottom: var(--size-4-1); }
 .dmr-error { color: var(--text-error); font-size: var(--font-ui-small); margin-bottom: var(--size-4-2); }
-
-/* Gruppen: nativer <details> */
-.dmr-group { border-top: 1px solid var(--background-modifier-border); padding: var(--size-4-1) 0; }
-.dmr-group:first-of-type { margin-top: var(--size-4-2); }
-.dmr-group.is-separate { margin-top: var(--size-4-3); border-top-style: dashed; }
-.dmr-group-summary { cursor: pointer; padding: var(--size-4-1) 0; font-size: var(--font-ui-small); }
-.dmr-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); margin: var(--size-4-1) 0; }
-.dmr-overwrite-bar { display: flex; gap: var(--size-4-2); margin: var(--size-4-1) 0; }
-.dmr-rows { display: flex; flex-direction: column; gap: var(--size-4-1); }
-.dmr-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--size-4-1) var(--size-4-2);
-  font-size: var(--font-ui-smaller);
-}
-.dmr-row .dmr-overwrite { margin: 0; }
-.dmr-path { overflow-wrap: anywhere; }
-.dmr-row-note { flex: 1 1 100%; min-width: 0; color: var(--text-muted); }
-/* Steht die Notiz unter einem Kästchen, beginnt sie unter dem Pfad statt unter dem Kästchen. */
-.dmr-overwrite ~ .dmr-row-note { margin-left: calc(var(--checkbox-size) + var(--size-4-2)); }
-.dmr-more { color: var(--text-faint); font-size: var(--font-ui-smaller); margin-top: var(--size-4-1); }
 
 /* Zähler des letzten Laufs */
 .dmr-counters { display: flex; flex-direction: column; gap: var(--size-4-1); }

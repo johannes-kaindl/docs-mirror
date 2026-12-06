@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/docs-mirror/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Docs Mirror (UI-STANDARD §10): EN kanonisch, DE vollständig (der Typ erzwingt die Schlüsselmenge, `tests/apps/docs-mirror/strings.test.ts` die Platzhalter).
  *  Platzhalter sind positional ({0}, {1}, …), wie im Kit-`t`. Zählformen: `<base>.one` bei genau 1, sonst `<base>.many`; `tn` wählt die Form. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`). */
 import { t as kitT } from "../../kit/i18n";
@@ -79,12 +79,15 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "settings.rootDesc": "The folder whose repositories are mirrored. Each repository's docs folder keeps its path below this root.",
   "settings.patterns": "Folder patterns",
   "settings.patternsDesc": "One pattern per line, relative to the source root, such as **/docs. Matching folders are mirrored with everything below them. Curly braces such as {a,b} are not expanded: they match literally.",
-  "settings.patternsInvalid.one": "{0} line could not be read and is ignored: {1}",
-  "settings.patternsInvalid.many": "{0} lines could not be read and are ignored: {1}",
+  "settings.patternInvalid": "The line cannot be read and is ignored.",
+  "settings.areaSource": "Source",
+  "settings.areaSourceDesc": "What gets mirrored",
+  "settings.areaRun": "Run",
+  "settings.areaRunDesc": "When a run starts and when it asks first",
   "settings.excludedNames": "Excluded names",
-  "settings.excludedNamesDesc": "Folder and file names that are never mirrored, separated by commas.",
+  "settings.excludedNamesDesc": "Folder and file names that are never mirrored, one per line (a comma also separates names).",
   "settings.fileTypes": "File types",
-  "settings.fileTypesDesc": "File extensions that are mirrored, separated by commas. Everything else is skipped.",
+  "settings.fileTypesDesc": "File extensions that are mirrored, one per line (a comma also separates them). Everything else is skipped.",
   "settings.maxFile": "Largest file",
   "settings.maxFileDesc": "Files larger than this are skipped. Given in megabytes.",
   "settings.totalSize": "Total size limit",
@@ -101,7 +104,6 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "settings.rootTilde": "A path with ~ is not supported: write out the full path.",
   "settings.rootNoClear": "The source root cannot be cleared; to stop syncing, turn off the start sync and do not run it.",
   "settings.rootSlash": "This is the file system root: every folder on the disk is scanned.",
-  "settings.numberInvalid": "Enter a valid number.",
   "settings.listEmpty": "Enter at least one entry.",
 
   "command.open": "Open sync sidebar",
@@ -201,12 +203,15 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "settings.rootDesc": "Der Ordner, dessen Repositories gespiegelt werden. Der docs-Ordner jedes Repositories behält seinen Pfad unter diesem Ordner.",
   "settings.patterns": "Ordnermuster",
   "settings.patternsDesc": "Ein Muster je Zeile, relativ zum Quellordner, zum Beispiel **/docs. Passende Ordner werden mit allem darunter gespiegelt. Geschweifte Klammern wie {a,b} werden nicht aufgelöst, sie gelten wörtlich.",
-  "settings.patternsInvalid.one": "{0} Zeile ließ sich nicht lesen und wird ignoriert: {1}",
-  "settings.patternsInvalid.many": "{0} Zeilen ließen sich nicht lesen und werden ignoriert: {1}",
+  "settings.patternInvalid": "Die Zeile lässt sich nicht lesen und wird ignoriert.",
+  "settings.areaSource": "Quelle",
+  "settings.areaSourceDesc": "Was gespiegelt wird",
+  "settings.areaRun": "Lauf",
+  "settings.areaRunDesc": "Wann ein Lauf startet und wann er vorher fragt",
   "settings.excludedNames": "Ausgeschlossene Namen",
-  "settings.excludedNamesDesc": "Ordner- und Dateinamen, die nie gespiegelt werden, durch Komma getrennt.",
+  "settings.excludedNamesDesc": "Ordner- und Dateinamen, die nie gespiegelt werden, einer je Zeile (ein Komma trennt ebenfalls).",
   "settings.fileTypes": "Dateitypen",
-  "settings.fileTypesDesc": "Dateiendungen, die gespiegelt werden, durch Komma getrennt. Alles andere wird übersprungen.",
+  "settings.fileTypesDesc": "Dateiendungen, die gespiegelt werden, eine je Zeile (ein Komma trennt ebenfalls). Alles andere wird übersprungen.",
   "settings.maxFile": "Größte Datei",
   "settings.maxFileDesc": "Dateien, die größer sind, werden übersprungen. Angabe in Megabyte.",
   "settings.totalSize": "Gesamtgrößen-Grenze",
@@ -223,7 +228,6 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "settings.rootTilde": "Ein Pfad mit ~ wird nicht unterstützt: Schreibe den vollständigen Pfad aus.",
   "settings.rootNoClear": "Der Quellordner lässt sich nicht leeren; um nicht mehr zu synchronisieren, schalte den Startlauf aus und starte keinen Lauf.",
   "settings.rootSlash": "Das ist die Wurzel des Dateisystems: Jeder Ordner auf dem Datenträger wird durchsucht.",
-  "settings.numberInvalid": "Gib eine gültige Zahl ein.",
   "settings.listEmpty": "Gib mindestens einen Eintrag ein.",
 
   "command.open": "Sync-Seitenleiste öffnen",

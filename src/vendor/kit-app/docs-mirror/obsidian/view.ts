@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.126.0, src/apps/docs-mirror/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ItemView, type App, type WorkspaceLeaf } from "obsidian";
 import { t } from "../strings";
 import type { ViewModel } from "../core/view-model";
-import { FOCUS_ATTR, GROUP_ATTR, renderPlan, type OverwriteSelection } from "./plan-view";
+import { planCardGroups, renderPlan, type OverwriteSelection } from "./plan-view";
+import { keepPlanCardFocus, prunePlanCardSelection } from "../../../kit-obsidian/plan-card";
 import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { buildStatus, paintStatus, type StatusParts } from "../../../kit-obsidian/status-indicator";
 
@@ -32,7 +33,7 @@ export class DocsMirrorView extends ItemView {
   private bodyEl: HTMLElement | null = null;
   private unsubscribe: (() => void) | null = null;
   private readonly openState = new Map<string, boolean>();
-  private readonly overwrite: OverwriteSelection = { all: false, paths: new Set() };
+  private readonly overwrite: OverwriteSelection = { all: false, keys: new Set() };
 
   constructor(leaf: WorkspaceLeaf, private readonly host: DocsMirrorHost) {
     super(leaf);
@@ -77,7 +78,7 @@ export class DocsMirrorView extends ItemView {
     const vm = this.host.viewModel();
     this.vm = vm;
     if (!vm.hasPlan) this.resetOverwrite();
-    else this.pruneOverwrite(vm);
+    else prunePlanCardSelection(this.overwrite, planCardGroups(vm.groups));
 
     this.primaryBtn.setText(vm.primaryLabel);
     this.primaryBtn.toggleClass("mod-warning", vm.primary === "cancel");
@@ -88,25 +89,12 @@ export class DocsMirrorView extends ItemView {
     // Kit-Baustein Status-Indikator (UI-STANDARD §8): Symbol, Text, Klasse und aria-label; das Symbol bleibt bei gleicher Phase stehen, damit der Dreher beim Fortschritt weiterläuft.
     paintStatus(this.status, vm.statusPhase, vm.progressText === null ? vm.statusText : `${vm.statusText} · ${vm.progressText}`);
 
-    // Der Neuaufbau zerstört das fokussierte Element: Schlüssel merken, danach das neue Gegenstück fokussieren.
-    // Nur wenn der Fokus vorher im Körper lag; wer woanders tippt, wird nie hierher gezogen.
-    const focus = this.focusIn(this.bodyEl);
-    this.bodyEl.empty();
-    this.renderBody(this.bodyEl, vm);
-    if (focus !== null) {
-      const all = Array.from(this.bodyEl.querySelectorAll<HTMLElement>(".dmr-focusable"));
-      // Verschwindet das Ziel (Datei ist nicht mehr im Plan), geht der Fokus auf die Summary derselben Gruppe, sonst bleibt er unberührt.
-      const next = all.find((el) => el.getAttribute(FOCUS_ATTR) === focus.key) ?? (focus.group === null ? undefined : all.find((el) => el.getAttribute(FOCUS_ATTR) === `summary:${focus.group}`));
-      next?.focus({ preventScroll: true });
-    }
-  }
-
-  private focusIn(body: HTMLElement): { key: string; group: string | null } | null {
-    const active = (body.ownerDocument as Document | undefined)?.activeElement ?? null;
-    if (active === null) return null;
-    const hit = Array.from(body.querySelectorAll(".dmr-focusable")).find((el) => el === active);
-    const key = hit?.getAttribute(FOCUS_ATTR);
-    return key === undefined || key === null ? null : { key, group: hit?.getAttribute(GROUP_ATTR) ?? null };
+    // Der Neuaufbau zerstört das fokussierte Element: die Plan-Karte gibt den Fokus an dasselbe Bedienelement zurück, nur wenn er vorher in ihr lag.
+    const body = this.bodyEl;
+    keepPlanCardFocus(body, () => {
+      body.empty();
+      this.renderBody(body, vm);
+    });
   }
 
   private onPrimary(): void {
@@ -114,21 +102,15 @@ export class DocsMirrorView extends ItemView {
       case "sync": this.host.syncNow(); break;
       case "cancel": this.host.cancel(); break;
       case "settings": this.host.openSettings(); break;
-      case "execute": this.host.runPlan(this.overwrite.all ? "all" : new Set(this.overwrite.paths)); break;
+      case "execute": this.host.runPlan(this.overwrite.all ? "all" : new Set(this.overwrite.keys)); break;
       default: break;
     }
   }
 
   private resetOverwrite(): void {
     this.overwrite.all = false;
-    this.overwrite.paths.clear();
+    this.overwrite.keys.clear();
     this.openState.clear();
-  }
-
-  /** Eine Auswahl überlebt das Rendern, aber nur für Zeilen, die der aktuelle Plan noch als überschreibbar zeigt. */
-  private pruneOverwrite(vm: ViewModel): void {
-    const live = new Set(vm.groups.flatMap((g) => g.rows.filter((r) => r.overwritable).map((r) => r.path)));
-    for (const p of [...this.overwrite.paths]) if (!live.has(p)) this.overwrite.paths.delete(p);
   }
 
   private renderBody(body: HTMLElement, vm: ViewModel): void {

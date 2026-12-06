@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/docs-mirror/core/guards.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/docs-mirror/core/guards.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { Plan } from "./plan";
 import type { DocsMirrorSettings } from "./settings";
 
