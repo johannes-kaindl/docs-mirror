@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-13
+
 ### Added
 
 - New setting “Pseudonymize” (Off / If available / Required) replaces personal data in Markdown files while mirroring (needs the Pseudonymizer plugin in the target vault). With Required, only checked Markdown files are written: attachments, and files where a known name would remain (code, comments, links, tags, property names), are not mirrored.
