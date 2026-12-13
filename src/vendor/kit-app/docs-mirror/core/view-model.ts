@@ -1,15 +1,19 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { formatBytes } from "../../../kit/format-bytes";
 import { getLang } from "../../../kit/i18n";
 import { t, tn, type StringKey } from "../strings";
 import type { ConfirmReason } from "./guards";
+import type { HeldFile } from "./apply";
 import type { Plan, PlanClass, PlanItem } from "./plan";
-import type { RunCounts, RunInfo, RunStatus } from "./run-info";
+import type { HeldPlace, HoldReason } from "./protect";
+import { PRIVACY_COUNT_KEYS, type RunCounts, type RunInfo, type RunStatus } from "./run-info";
 
 /** Mehr Pfade zeigt eine Gruppe nie: eine Gruppe mit tausenden Pfaden friert die Ansicht sonst ein. */
 export const MAX_PATHS_PER_GROUP = 200;
 
 /** Teilmenge der `StatusPhase` aus `obsidian/status-indicator`; ein Lauf kennt keinen leeren Ausgangszustand ohne Symbol. */
+export interface HeldGroup { id: HoldReason; label: string; paths: string[]; more: string | null; notes?: Record<string, string> }
+
 export type ViewStatusPhase = "checking" | "ok" | "error" | "warning";
 export type PrimaryAction = "sync" | "execute" | "cancel" | "settings";
 
@@ -54,6 +58,9 @@ export interface ViewModel {
   groups: ViewGroup[];
   unchanged: number;
   notes: string[];
+  /** Vom Pseudonymizer zurückgehaltene Dateien des letzten Laufs, je Grund eine Gruppe (nur solange kein Plan und kein Lauf sichtbar ist). */
+  held: HeldGroup[];
+  heldNotes: string[];
   reasons: string[];
   primary: PrimaryAction;
   primaryLabel: string;
@@ -73,6 +80,7 @@ export interface ViewModelInput {
   progress: RunProgress | null;
   waiting: boolean;
   reasons?: ConfirmReason[];
+  held?: readonly HeldFile[];
 }
 
 const STATUS_LOOK: Record<RunStatus, { phase: ViewStatusPhase; key: StringKey }> = {
@@ -89,7 +97,7 @@ const STATUS_LOOK: Record<RunStatus, { phase: ViewStatusPhase; key: StringKey }>
 export const GROUP_ORDER: readonly PlanClass[] = ["new", "changed", "delete", "vault-modified", "conflict", "vault-only"];
 const OPEN: ReadonlySet<PlanClass> = new Set<PlanClass>(["delete", "vault-modified"]);
 /** Nur diese Schlüssel kann der Runner als Fehlertext eines Laufs speichern; alles andere (Altdaten, defekter Speicher) wird generisch. */
-const KNOWN_ERRORS: ReadonlySet<string> = new Set(["status.unreachable", "notice.blocked.empty", "notice.failed", "notice.partial"]);
+const KNOWN_ERRORS: ReadonlySet<string> = new Set(["status.unreachable", "notice.blocked.empty", "notice.failed", "notice.partial", "notice.pseudonymizerStopped"]);
 const COUNTER_KEYS: (keyof RunCounts)[] = ["created", "updated", "unchanged", "deleted", "overwritten", "skipped", "errors"];
 
 const GROUP_HINT: Partial<Record<PlanClass, StringKey>> = {
@@ -115,7 +123,27 @@ export function guardTexts(reasons: ConfirmReason[]): string[] {
   return reasons.map((r) => t(`guard.${r}`));
 }
 
-function noteOf(it: PlanItem): string | null {
+/** Woran es bei `unavailable` lag, in drei Fällen. */
+const unavailableKind = (h: HeldFile): "absent" | "locked" | "unavailable" => (h.stop === "absent" || h.stop === "locked" ? h.stop : "unavailable");
+
+const PLACE_TEXT: Record<HeldPlace, StringKey> = {
+  "property-name": "place.property-name", comment: "place.comment", code: "place.code", link: "place.link", tag: "place.tag", outside: "place.outside",
+};
+
+/** Die Art der beanstandeten Stellen als Satz; nie ein Wert aus der Datei. */
+function placesNote(h: HeldFile): string | null {
+  return h.places === undefined ? null : t("held.places", h.places.map((p) => t(PLACE_TEXT[p])).join(", "));
+}
+
+function heldNote(h: HeldFile): string {
+  if (h.why === "waiting") return t("plan.reason.waiting-review");
+  if (h.why === "unavailable") return t(`plan.reason.${unavailableKind(h)}`);
+  return placesNote(h) ?? t("plan.reason.not-checkable");
+}
+
+function noteOf(it: PlanItem, held: ReadonlyMap<string, HeldFile>): string | null {
+  const h = held.get(it.path);
+  if (h !== undefined && (it.cls === "new" || it.cls === "changed" || it.cls === "vault-modified")) return heldNote(h);
   if (it.reason !== undefined) return t(`plan.reason.${it.reason}`);
   return it.cls === "conflict" ? t("plan.reason.foreign") : null;
 }
@@ -126,11 +154,11 @@ export function isOverwritable(it: PlanItem): boolean {
   return it.cls === "conflict" && it.reason === undefined && it.src !== undefined;
 }
 
-function rowOf(it: PlanItem): GroupRow {
-  return { path: it.path, note: noteOf(it), overwritable: isOverwritable(it) };
+function rowOf(it: PlanItem, held: ReadonlyMap<string, HeldFile>): GroupRow {
+  return { path: it.path, note: noteOf(it, held), overwritable: isOverwritable(it) };
 }
 
-function groupOf(cls: PlanClass, items: PlanItem[]): ViewGroup {
+function groupOf(cls: PlanClass, items: PlanItem[], held: ReadonlyMap<string, HeldFile>): ViewGroup {
   const shown = items.slice(0, MAX_PATHS_PER_GROUP);
   const rest = items.length - shown.length;
   const hintKey = GROUP_HINT[cls];
@@ -142,19 +170,54 @@ function groupOf(cls: PlanClass, items: PlanItem[]): ViewGroup {
     separate: cls === "vault-only",
     hint: hintKey === undefined ? null : t(hintKey),
     paths: shown.map((i) => i.path),
-    rows: shown.map(rowOf),
+    rows: shown.map((i) => rowOf(i, held)),
     more: rest > 0 ? t("plan.more", rest) : null,
   };
 }
 
-function planParts(plan: Plan): { groups: ViewGroup[]; notes: string[] } {
+/** Was das Pseudonymisieren an diesem Plan ändert, als Sätze (Vorschau und Bestätigung nennen dieselben). */
+export function privacyNotes(plan: Plan): string[] {
+  const p = plan.privacy;
+  if (p === undefined) return [];
+  const notes: string[] = [];
+  if (!p.ready) notes.push(t(`plan.notReady.${p.mode}`));
+  if (p.mode === "required") notes.push(t("plan.requiredScope"));
+  if (p.unverifiable > 0) notes.push(tn("plan.unverifiable", p.unverifiable));
+  if (p.leftover > 0) notes.push(tn("plan.leftover", p.leftover));
+  if (p.plainOther > 0) notes.push(tn("plan.plainOther", p.plainOther));
+  return notes;
+}
+
+function heldGroups(held: readonly HeldFile[]): HeldGroup[] {
+  return (["waiting", "unverifiable", "unavailable"] as const).flatMap((why) => {
+    const files = held.filter((h) => h.why === why);
+    const first = files[0];
+    if (first === undefined) return [];
+    const rest = files.length - MAX_PATHS_PER_GROUP;
+    const shown = files.slice(0, MAX_PATHS_PER_GROUP);
+    const notes = Object.fromEntries(shown.flatMap((h): [string, string][] => { const note = placesNote(h); return note === null ? [] : [[h.path, note]]; }));
+    return [{
+      id: why, label: tn(`held.${why === "unavailable" ? unavailableKind(first) : why}`, files.length), paths: shown.map((h) => h.path),
+      more: rest > 0 ? t("plan.more", rest) : null, ...(Object.keys(notes).length > 0 ? { notes } : {}),
+    }];
+  });
+}
+
+/** „Verlangt“: zurückgehaltene Dateien, deren ungeprüfte Fassung aus einem früheren Lauf im Vault liegen bleibt. */
+function staleNotes(held: readonly HeldFile[]): string[] {
+  const n = held.filter((h) => h.stale).length;
+  return n > 0 ? [tn("held.stale", n)] : [];
+}
+
+function planParts(plan: Plan, held: ReadonlyMap<string, HeldFile>): { groups: ViewGroup[]; notes: string[] } {
   const groups: ViewGroup[] = [];
   for (const cls of GROUP_ORDER) {
     const items = plan.items.filter((i) => i.cls === cls);
-    if (items.length > 0) groups.push(groupOf(cls, items));
+    if (items.length > 0) groups.push(groupOf(cls, items, held));
   }
   const notes: string[] = [];
   if (plan.unchecked > 0) notes.push(tn("plan.unchecked", plan.unchecked));
+  notes.push(...privacyNotes(plan));
   const sep = getLang() === "de" ? "," : ".";
   notes.push(t("plan.mirrorSize", formatBytes(plan.mirrorBytes, { decimalSeparator: sep })));
   return { groups, notes };
@@ -170,22 +233,27 @@ function primaryOf(status: RunStatus, waiting: boolean): { primary: PrimaryActio
 /** Rein: Zustand rein, alles Sichtbare raus (UI-STANDARD §6). Die Ansicht entscheidet nichts. */
 export function buildViewModel(input: ViewModelInput, fmt: { time(ms: number): string }): ViewModel {
   const look = STATUS_LOOK[input.status];
-  const statusText = t(look.key);
   const last = input.last;
-  const parts = input.plan === null ? { groups: [], notes: [] } : planParts(input.plan);
+  // „Aktuell“ allein verschwiege die ungeprüften Altfassungen.
+  const stale = input.status === "current" ? (last?.counts.stale ?? 0) : 0;
+  const statusText = stale > 0 ? tn("status.stale", stale) : t(look.key);
+  const parts = input.plan === null ? { groups: [], notes: [] } : planParts(input.plan, new Map((input.held ?? []).map((h) => [h.path, h])));
   const act = primaryOf(input.status, input.waiting);
   const progress = input.status === "running" ? input.progress : null;
   return {
     status: input.status,
     statusText,
-    statusPhase: look.phase,
+    statusPhase: stale > 0 ? "warning" : look.phase,
     lastRun: last === null ? null : `${t("view.lastRun")}: ${fmt.time(last.at)}`,
     lastRunLabel: last === null ? null : t("view.lastRun"),
     lastRunTime: last === null ? null : fmt.time(last.at),
     showResult: last !== null && input.status !== "running",
     lastError: last !== null && !last.ok && last.error !== undefined ? t(KNOWN_ERRORS.has(last.error) ? (last.error as StringKey) : "notice.failed") : null,
     counters: last === null ? null : last.counts,
-    counterRows: last === null ? [] : COUNTER_KEYS.map((key) => ({ key, label: t(`count.${key}`), value: last.counts[key] })),
+    // Die Zähler des Pseudonymisierens erscheinen nur, wenn sie etwas zählen: wer es nicht nutzt, sieht die Karte wie bisher.
+    counterRows: last === null ? [] : [...COUNTER_KEYS, ...PRIVACY_COUNT_KEYS.filter((k) => (last.counts[k] ?? 0) > 0)].map((key) => ({ key, label: t(`count.${key}`), value: last.counts[key] ?? 0 })),
+    held: input.plan === null && input.status !== "running" ? heldGroups(input.held ?? []) : [],
+    heldNotes: input.plan === null && input.status !== "running" ? staleNotes(input.held ?? []) : [],
     hasPlan: input.plan !== null,
     groups: parts.groups,
     unchanged: input.plan === null ? 0 : input.plan.counts.unchanged,

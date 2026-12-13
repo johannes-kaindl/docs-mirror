@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Docs Mirror am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Plan,
  *  Zustand und Abbruch sind dieselben Funktionen des Controllers, die Seitenleiste und ihr Knopf rufen. Die Texte sind Englisch und laufen nicht über die
  *  Sprachtexte des Plugins. Einen Lauf (`sync`) gibt es hier nicht: Er scannt eine beliebig große Quelle, seine Dauer ist nicht gemessen, und der Runner
@@ -29,6 +29,7 @@ const NOTES: Record<NonNullable<PlanItem["reason"]>, string> = {
   "case-collision": "another name differs only in case or Unicode form",
   unreadable: "cannot be read",
   "orphan-modified": "gone in the source but changed in the vault, kept",
+  recheck: "mirrored earlier without pseudonymization, written again",
 };
 
 const noteOf = (it: PlanItem): string | undefined => {
@@ -49,14 +50,16 @@ function readPlan(host: DocsMirrorController, call: CliCall): CliOutcome {
     return { summary: idle(host), effect: "none", data: { waiting: false, state: host.status(), reasons: [], groups: [] } };
   }
   const { plan, reasons } = pending;
+  // „Verlangt“: ein Quellpfad kann einen Namen tragen, und die Ausgabe landet in Terminals und Protokollen. Dann nur Zahlen.
+  const hidePaths = plan.privacy?.mode === "required";
   const groups = GROUP_ORDER.flatMap((cls: PlanClass) => {
     const all = plan.items.filter((i) => i.cls === cls);
     if (all.length === 0) return [];
-    const items = all.slice(0, limit).map((i) => {
+    const items = (hidePaths ? [] : all.slice(0, limit)).map((i) => {
       const note = noteOf(i);
       return { path: i.path, ...(i.reason === undefined ? {} : { reason: i.reason }), ...(note === undefined ? {} : { note }), overwritable: isOverwritable(i) };
     });
-    return [{ class: cls, total: all.length, truncated: all.length > items.length, items }];
+    return [{ class: cls, total: all.length, truncated: !hidePaths && all.length > items.length, items }];
   });
   const counted = groups.map((g) => `${g.total} ${g.class}`);
   if (plan.counts.unchanged > 0) counted.push(`${plan.counts.unchanged} unchanged`);
@@ -69,11 +72,14 @@ function readPlan(host: DocsMirrorController, call: CliCall): CliOutcome {
         ...g.items.map((i) => `${g.class}: ${i.path}${"note" in i ? ` (${i.note})` : ""}`),
         ...(g.truncated ? [`${g.class}: ${g.total - g.items.length} more not shown (limit=${limit})`] : []),
       ]),
+      ...(hidePaths ? ["paths are not listed while pseudonymization is required; the sidebar of the plugin shows them"] : []),
+      ...(plan.privacy && plan.privacy.unverifiable > 0 ? [`${plan.privacy.unverifiable} source files are not Markdown and are not mirrored (not checkable)`] : []),
       ...(plan.unchecked > 0 ? [`${plan.unchecked} mirrored files lie under an unreadable source folder and were not checked`] : []),
     ],
     data: {
       waiting: true, state: host.status(), reasons, counts: plan.counts, groups,
       mirror_bytes: plan.mirrorBytes, write_bytes: plan.totalBytes, skipped: plan.skipped, unchecked: plan.unchecked,
+      ...(plan.privacy ? { pseudonymize: plan.privacy.mode, pseudonymizer_ready: plan.privacy.ready, unverifiable: plan.privacy.unverifiable } : {}),
     },
   };
 }
@@ -135,8 +141,15 @@ export function docsMirrorCliState(host: DocsMirrorController): Record<string, u
       last_overwritten: last.counts.overwritten,
       last_skipped: last.counts.skipped,
       last_errors: last.counts.errors,
+      ...(last.counts.waiting === undefined ? {} : { last_waiting: last.counts.waiting }),
+      ...(last.counts.unverifiable === undefined ? {} : { last_unverifiable: last.counts.unverifiable }),
+      ...(last.counts.unavailable === undefined ? {} : { last_unavailable: last.counts.unavailable }),
+      ...(last.counts.attachments === undefined ? {} : { last_attachments: last.counts.attachments }),
+      ...(last.counts.stale === undefined ? {} : { last_stale: last.counts.stale }),
+      ...(last.counts.plain === undefined ? {} : { last_plain: last.counts.plain }),
     }),
     sync_on_start: s.syncOnStart,
+    pseudonymize: s.pseudonymize,
     folder_patterns: cliStateText(s.patterns.join(", ")),
     file_types: cliStateText(s.extensions.join(", ")),
     include_dot_folders: s.includeDotFolders,

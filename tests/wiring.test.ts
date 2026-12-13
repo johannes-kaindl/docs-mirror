@@ -29,6 +29,7 @@ describe("DocsMirrorPlugin (Verdrahtung)", () => {
       "DOCS_MIRROR_CSS",
       "LINE_LIST_CSS",
       "PLAN_CARD_CSS",
+      "SEGMENTED_CONTROL_CSS",
       "SETTINGS_OVERVIEW_CSS",
       "SETTING_BODY_HOST_CSS",
       "SETTING_STATUS_CSS",

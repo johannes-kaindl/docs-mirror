@@ -1,9 +1,12 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/core/apply.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/core/apply.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { errorMessage } from "../../../kit/error-message";
 import { createCooperativeYield, type NowPort } from "../../../kit/cooperative-yield";
 import { sha256Hex } from "../../../kit/sha256";
 import type { Manifest, ManifestEntry } from "./manifest";
 import type { Plan, PlanItem, VaultPort } from "./plan";
+import { splitFileName } from "../../../kit/rel-path";
+import type { CheckLevel, HeldPlace, HoldReason, Protected, Protector } from "./protect";
+import type { PseudonymizeBatchStopReason } from "../../../kit-obsidian/pseudonymizer-batch";
 import type { RunCounts } from "./run-info";
 import { bytesEqual } from "../../../kit/bytes-equal";
 
@@ -15,6 +18,19 @@ export interface ApplyIo {
   signal: AbortSignal;
   onProgress(done: number, total: number): void;
   saveManifest(m: Manifest): Promise<void>;
+  /** Pflicht, sobald `plan.privacy` gesetzt ist: fehlt er dann, wird keine Markdown-Datei geschrieben. */
+  protector?: Protector;
+}
+
+export interface HeldFile {
+  path: string;
+  why: HoldReason;
+  /** Art der Stellen, die die Kontrolle des Ergebnisses beanstandet hat. */
+  places?: HeldPlace[];
+  /** Bei `unavailable`: woran es lag. */
+  stop?: PseudonymizeBatchStopReason;
+  /** „Verlangt“: im Vault liegt aus einem früheren Lauf noch eine ungeprüfte Fassung dieser Datei, und sie bleibt. */
+  stale?: true;
 }
 
 export interface ApplyOptions {
@@ -32,6 +48,10 @@ export interface ApplyResult {
   counts: RunCounts;
   aborted: boolean;
   errors: { path: string; message: string }[];
+  /** Vom Pseudonymizer zurückgehaltene Dateien (nicht geschrieben; der nächste Lauf versucht sie neu). */
+  held: HeldFile[];
+  /** Gesetzt, wenn der Pseudonymizer für alle weiteren Dateien ausfiel. */
+  stopped?: PseudonymizeBatchStopReason;
 }
 
 const parentOf = (p: string): string => p.split("/").slice(0, -1).join("/");
@@ -48,6 +68,19 @@ export async function applyPlan(plan: Plan, manifest: Manifest, io: ApplyIo, opt
     skipped: plan.skipped.symlinks + plan.skipped.tooBig + plan.skipped.otherType, errors: 0,
   };
   const errors: { path: string; message: string }[] = [];
+  const privacy = plan.privacy;
+  const held: HeldFile[] = [];
+  let stopped: PseudonymizeBatchStopReason | undefined;
+  let userAbort = false;
+  const hold = (it: PlanItem, why: HoldReason, detail: Pick<HeldFile, "places" | "stop"> = {}): void => {
+    const stale = privacy?.mode === "required" && it.vaultPath !== undefined && it.entry?.checked !== "full" && (it.cls === "changed" || it.cls === "vault-modified");
+    held.push({ path: it.path, why, ...detail, ...(stale ? { stale } : {}) });
+    counts[why] = (counts[why] ?? 0) + 1;
+    if (stale) counts.stale = (counts.stale ?? 0) + 1;
+  };
+  // Anhänge haben keinen Pfad im Plan: sie zählen für sich, „nicht prüfbar“ zählt nur, was darunter auch aufgelistet ist.
+  if (privacy && privacy.unverifiable > 0) counts.attachments = privacy.unverifiable;
+  if (privacy && privacy.leftover > 0) counts.stale = privacy.leftover;
   const fail = (path: string, e: unknown): void => {
     errors.push({ path, message: errorMessage(e) });
     counts.errors++;
@@ -111,6 +144,10 @@ export async function applyPlan(plan: Plan, manifest: Manifest, io: ApplyIo, opt
     const src = it.src;
     if (!src) return;
     if (it.cls === "conflict" && !mayOverwrite(it)) { counts.skipped++; return; }
+    const markdown = splitFileName(it.path).ext === "md";
+    // „Verlangt“ schreibt nichts, was der Pseudonymizer nicht liest (der Plan lässt solche Dateien schon aus; zweite Schranke).
+    if (privacy?.mode === "required" && !markdown) { hold(it, "unverifiable"); return; }
+    if (privacy && markdown && stopped !== undefined) { hold(it, "unavailable", { stop: stopped }); return; }
     let bytes: Uint8Array;
     try {
       bytes = await io.readSource(it.path);
@@ -123,15 +160,38 @@ export async function applyPlan(plan: Plan, manifest: Manifest, io: ApplyIo, opt
       return;
     }
     const hash = sha256Hex(bytes);
+    // Vor jedem Anlegen (auch von Ordnern, ihr Name kann ein Name sein): was wird geschrieben, und ob überhaupt.
+    let out = bytes;
+    let checked: CheckLevel | null = null;
+    if (privacy && markdown) {
+      let p: Protected;
+      if (!io.protector) p = { kind: "stop", why: "not-ready" };
+      else {
+        try { p = await io.protector.protect(privacy.mode, it.path, bytes, io.signal); } catch { p = { kind: "error" }; }
+      }
+      if (p.kind === "stop") {
+        if (p.why === "aborted") { userAbort = true; return; }
+        stopped = p.why;
+        hold(it, "unavailable", { stop: p.why });
+        return;
+      }
+      if (p.kind === "hold") { hold(it, p.why, p.places ? { places: p.places } : {}); return; }
+      // Keine Meldung aus dem Pseudonymizer: sie kann Text des Dokuments tragen.
+      if (p.kind === "error") { fail(it.path, new Error("the pseudonymizer failed")); return; }
+      out = p.bytes;
+      checked = p.checked;
+    }
+    if (privacy && checked === null) counts.plain = (counts.plain ?? 0) + 1;
+    const vaultHash = out === bytes ? hash : sha256Hex(out);
     const target = it.vaultPath ?? it.path;
     const exists = it.vaultPath !== undefined;
     const temp = `.dmr-tmp-${tempSeq++}`;
     try {
       const dir = parentOf(target);
       if (dir !== "") await io.vault.mkdirp(dir);
-      await io.vault.writeTemp(temp, bytes, src.mtime);
+      await io.vault.writeTemp(temp, out, src.mtime);
       const back = await io.vault.read(temp);
-      if (!bytesEqual(back, bytes)) throw new Error("temp file does not match the source bytes");
+      if (!bytesEqual(back, out)) throw new Error("temp file does not match the source bytes");
     } catch (e) {
       await removeTemp(temp);
       fail(it.path, e);
@@ -157,7 +217,9 @@ export async function applyPlan(plan: Plan, manifest: Manifest, io: ApplyIo, opt
     try { st = await io.vault.stat(target); } catch { st = null; }
     const entry: ManifestEntry = {
       path: it.path, srcSize: src.size, srcMtime: src.mtime,
-      size: st?.size ?? bytes.byteLength, mtime: st?.mtime ?? src.mtime, hash,
+      size: st?.size ?? out.byteLength, mtime: st?.mtime ?? src.mtime, hash,
+      ...(vaultHash !== hash ? { vaultHash } : {}),
+      ...(checked !== null ? { checked } : {}),
     };
     next[it.path] = entry;
     if (it.cls === "new") counts.created++;
@@ -176,6 +238,7 @@ export async function applyPlan(plan: Plan, manifest: Manifest, io: ApplyIo, opt
     } catch (e) {
       fail(it.path, e);
     }
+    if (userAbort) { aborted = true; break; }
     done++;
     if (opts.saveEvery > 0 && done % opts.saveEvery === 0) {
       try { await io.saveManifest({ ...next }); } catch (e) { fail("", e); }
@@ -184,5 +247,5 @@ export async function applyPlan(plan: Plan, manifest: Manifest, io: ApplyIo, opt
   }
   if (!aborted) io.onProgress(done, total);
   try { await io.saveManifest({ ...next }); } catch (e) { fail("", e); }
-  return { manifest: next, counts, aborted, errors };
+  return { manifest: next, counts, aborted, errors, held, ...(stopped !== undefined ? { stopped } : {}) };
 }

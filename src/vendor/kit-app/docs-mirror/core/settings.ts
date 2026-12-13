@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { check, validateSettings, type FieldCheck } from "../../../kit/settings_schema";
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { check, oneOf, validateSettings, type FieldCheck } from "../../../kit/settings_schema";
+import { PSEUDONYMIZE_MODES, type PseudonymizeMode } from "../../../kit-obsidian/pseudonymizer-call";
 
 export interface DocsMirrorSettings {
   /** Glob-Muster relativ zur Wurzel, die Quellordner bestimmen (z. B. `**\/docs`). */
@@ -15,6 +16,8 @@ export interface DocsMirrorSettings {
   deleteThresholdFiles: number;
   deleteThresholdPercent: number;
   syncOnStart: boolean;
+  /** Markdown-Dateien vor dem Schreiben durch das Plugin `pseudonymizer` im Ziel-Vault schicken: Aus / Wenn verfügbar / Verlangt. */
+  pseudonymize: PseudonymizeMode;
 }
 
 /** Ein Megabyte, Basis 1000 wie formatBytes aus code-kit, das die Größen im Plan zeigt (das Feld und die Anzeige rechnen gleich). */
@@ -33,6 +36,7 @@ export const DEFAULT_SETTINGS: DocsMirrorSettings = {
   deleteThresholdFiles: 20,
   deleteThresholdPercent: 20,
   syncOnStart: false,
+  pseudonymize: "off",
 };
 
 /** Trimmt, entfernt Leeres und Doppeltes, behält die Reihenfolge. */
@@ -66,6 +70,7 @@ export function loadSettings(raw: unknown): DocsMirrorSettings {
     maxTotalBytes: bytesField,
     deleteThresholdFiles: inRange(0),
     deleteThresholdPercent: inRange(0, 100),
+    pseudonymize: oneOf<PseudonymizeMode>(PSEUDONYMIZE_MODES),
   });
 }
 

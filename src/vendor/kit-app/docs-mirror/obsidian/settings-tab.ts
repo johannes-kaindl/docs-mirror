@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungen von Docs Mirror. Die Seite baut die Kit-Übersicht (`settings-overview`) aus zwei Fachbereichen: „Quelle“ (was gespiegelt wird) und „Lauf“ (wann ein Lauf startet und wann er vorher fragt).
 // Zehn Zeilen: eine Seite mit Abschnitten, keine Unterseiten. K1: Ordnermuster, ausgeschlossene Namen und Dateitypen sind Kit-Zeilenlisten (ein Eintrag je Zeile, Hinweis je Zeile); K5: die Größen und die
 // Schwelle sind native Zahlenfelder mit Grenzen und Vorgabe (außerhalb der Grenzen speichert Obsidian nichts, das Feld behält die Eingabe). Nur die Wurzel bleibt ein eigenes Feld (Pfad außerhalb des Vaults,
@@ -10,6 +10,9 @@ import { DEFAULT_SETTINGS, MB, type DocsMirrorSettings, type RootCheck } from ".
 import { splitList } from "../../../kit/split-list";
 import { parsePatterns } from "../../../kit/ignore";
 import { lineListSettingDefinition } from "../../../kit-obsidian/line-list-setting";
+import { buildSegmentedControl } from "../../../kit-obsidian/segmented-control";
+import { PSEUDONYMIZE_MODES, type PseudonymizeMode } from "../../../kit-obsidian/pseudonymizer-call";
+import { oneOf } from "../../../kit/settings_schema";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 
 /** Obergrenze für Größenfelder: 1 TB; darüber ist es ein Tippfehler. */
@@ -88,6 +91,7 @@ export class DocsMirrorSettingTab extends PluginSettingTab {
           this.list("excludedNames", "settings.excludedNames", "settings.excludedNamesDesc", 3),
           this.list("extensions", "settings.fileTypes", "settings.fileTypesDesc", 3),
           { name: t("settings.dotFolders"), desc: t("settings.dotFoldersDesc"), control: { type: "toggle", key: "includeDotFolders" } },
+          { name: t("settings.pseudonymize"), desc: t("settings.pseudonymizeDesc"), render: (s) => { this.renderPseudonymize(s); } },
         ],
       },
       {
@@ -100,6 +104,21 @@ export class DocsMirrorSettingTab extends PluginSettingTab {
         ],
       },
     ];
+  }
+
+  /** Drei Stellungen als Segment-Schalter (UI-STANDARD §8), wie in mailstone; die Stellung wird bei jedem Zeichnen neu gelesen. */
+  private renderPseudonymize(setting: Setting): void {
+    setting.setName(t("settings.pseudonymize")).setDesc(t("settings.pseudonymizeDesc"));
+    buildSegmentedControl<PseudonymizeMode>(setting.controlEl, {
+      options: [
+        { value: "off", label: t("settings.pseudonymizeOff") },
+        { value: "if-available", label: t("settings.pseudonymizeIfAvailable") },
+        { value: "required", label: t("settings.pseudonymizeRequired") },
+      ],
+      value: this.host.settings.pseudonymize,
+      ariaLabel: t("settings.pseudonymize"),
+      onChange: (v) => { void this.setControlValue("pseudonymize", v); },
+    });
   }
 
   /** Rein deklarativ (Floor 1.15.1): Obsidian zeichnet die Seite selbst. Die Hilfe-Zeile setzt die Übersicht als ERSTES Element (UI-STANDARD §8). */
@@ -115,6 +134,11 @@ export class DocsMirrorSettingTab extends PluginSettingTab {
 
   async setControlValue(key: string, value: unknown): Promise<void> {
     if (key === "includeDotFolders" || key === "syncOnStart") { await this.host.updateSettings({ [key]: Boolean(value) }); return; }
+    if (key === "pseudonymize") {
+      const mode = oneOf<PseudonymizeMode>(PSEUDONYMIZE_MODES)(value, this.host.settings.pseudonymize);
+      if (mode !== this.host.settings.pseudonymize) await this.host.updateSettings({ pseudonymize: mode });
+      return;
+    }
     if (typeof value !== "number" || !Number.isFinite(value)) return;
     if (isByteKey(key)) {
       const bytes = Math.round(value * MB);

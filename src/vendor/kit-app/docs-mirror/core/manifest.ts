@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/core/manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/core/manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { checkRelPath } from "../../../kit/rel-path";
+import type { CheckLevel } from "./protect";
 
 /** Gerätelokales Manifest: was das Plugin gespiegelt hat. Nur Einträge darin darf das Plugin löschen. */
 export interface ManifestEntry {
@@ -9,7 +10,12 @@ export interface ManifestEntry {
   srcMtime: number;
   size: number;
   mtime: number;
+  /** Hash der QUELLE (damit vergleicht der Plan die Quelle). */
   hash: string;
+  /** Hash dessen, was im Vault steht, nur wenn er von `hash` abweicht (pseudonymisiert). Fehlt er, gilt `hash` (auch für alte Manifeste). */
+  vaultHash?: string;
+  /** Wie weit die Datei durch den Pseudonymizer ging; fehlt = nie (Klartext). */
+  checked?: CheckLevel;
 }
 
 export type Manifest = Record<string, ManifestEntry>;
@@ -36,7 +42,11 @@ export function parseManifest(raw: unknown): { manifest: Manifest; dropped: numb
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return { manifest, dropped };
   for (const [key, e] of Object.entries(raw)) {
     if (isEntry(key, e)) {
-      manifest[key] = { path: e.path, srcSize: e.srcSize, srcMtime: e.srcMtime, size: e.size, mtime: e.mtime, hash: e.hash };
+      manifest[key] = {
+        path: e.path, srcSize: e.srcSize, srcMtime: e.srcMtime, size: e.size, mtime: e.mtime, hash: e.hash,
+        ...(typeof e.vaultHash === "string" && e.vaultHash !== "" ? { vaultHash: e.vaultHash } : {}),
+        ...(e.checked === "full" || e.checked === "partial" ? { checked: e.checked } : {}),
+      };
     } else dropped++;
   }
   return { manifest, dropped };

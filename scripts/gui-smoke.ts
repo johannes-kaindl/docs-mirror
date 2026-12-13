@@ -228,15 +228,15 @@ const ANSICHT = `
     svg: Boolean(qs(".okit-status-icon svg")), svgCls: qs(".okit-status-icon svg") ? qs(".okit-status-icon svg").getAttribute("class") : null,
     primary: pr ? { text: tx(pr), cls: pr.className } : null,
     secondary: se ? { text: tx(se), hidden: se.classList.contains("dmr-hidden") } : null,
-    groups: Array.from(document.querySelectorAll(".dmr-group")).map((d) => ({
+    groups: Array.from(document.querySelectorAll(".okit-plan-group")).map((d) => ({
       summary: tx(d.querySelector("summary")), open: d.open, separate: d.classList.contains("is-separate"),
-      rows: Array.from(d.querySelectorAll(".dmr-path")).map((x) => tx(x)), hint: tx(d.querySelector(".dmr-hint")),
+      rows: Array.from(d.querySelectorAll(".okit-plan-label")).map((x) => tx(x)), hint: tx(d.querySelector(".okit-plan-hint")),
     })),
-    reasons: Array.from(document.querySelectorAll(".dmr-reason")).map((x) => tx(x)),
-    notes: Array.from(document.querySelectorAll(".dmr-note")).map((x) => tx(x)),
+    reasons: Array.from(document.querySelectorAll(".okit-plan-reason")).map((x) => tx(x)),
+    notes: Array.from(document.querySelectorAll(".okit-plan-note")).map((x) => tx(x)),
     emptyHeading: tx(qs(".dmr-empty-heading")), emptyDesc: tx(qs(".dmr-empty-desc")), error: tx(qs(".dmr-error")),
     resultHeading: tx(qs(".dmr-result .dmr-card-heading")), counters,
-    boxes: Array.from(document.querySelectorAll(".dmr-overwrite")).map((b) => ({ path: (b.getAttribute("aria-label") || "").replace(/^[^:]*: /, ""), checked: b.checked, disabled: b.disabled })),
+    boxes: Array.from(document.querySelectorAll(".okit-plan-check")).map((b) => ({ path: (b.getAttribute("aria-label") || "").replace(/^[^:]*: /, ""), checked: b.checked, disabled: b.disabled })),
   };
 `;
 
@@ -571,14 +571,20 @@ async function main(): Promise<void> {
       await fuelleFeld(ctx9, "Largest file", "abc");
       await sleep(400);
       const sUng = await cdp.evaluate<{ data: number; max: number }>(`return { data: window.__smoke.saves.data, max: ${P}.settings.maxFileBytes };`);
-      const fehlerNotiz = await ctx9.s.evaluate<string | null>(`const n = Array.from(document.querySelectorAll(".dmr-field-note.is-error"))[0]; return n ? (n.textContent || "") : null;`);
       await fuelleFeld(ctx9, "Largest file", "5");
       await sleep(400);
       const sGueltig = await cdp.evaluate<{ data: number; max: number }>(`return { data: window.__smoke.saves.data, max: ${P}.settings.maxFileBytes };`);
       rec("O9c", s1.root === 1 && s1.stored === MAIN && s2 === 0 && sUng.data === 0 && sUng.max === 5 * MB && sGueltig.data === 0,
         `Wurzel setzen (${f1.blurMitFokus ? "echtes blur" : "Fenster ohne Systemfokus: blur-Ereignis vom Treiber gesendet"}): ${s1.root} Schreibzugriff(e) auf den Wurzel-Schlüssel, gespeichert=${q(s1.stored === MAIN ? "ja" : s1.stored)} · derselbe Wert nochmal: ${s2} · „Largest file“ ungültig „abc“: saveData ${sUng.data}×, Wert ${sUng.max} · gültig „5“ (gleich dem Stand): saveData ${sGueltig.data}×`);
-      rec("O9d", fehlerNotiz !== null && /Enter a valid number/.test(fehlerNotiz),
-        `Hinweiszeile nach ungültigem Wert: ${q(fehlerNotiz)} (im Beschreibungsbereich, nach setDesc des Hatch gezeichnet)`);
+      // Die Hinweiszeile trägt nur noch das Quellfeld; die Zahlenfelder sind seit 0.5.0 native Kontrollen ohne Hinweis.
+      await fuelleFeld(ctx9, "Source root", "relative/path");
+      await sleep(400);
+      const fehlerNotiz = await ctx9.s.evaluate<string | null>(`const n = document.querySelector(".dmr-field-note.is-error"); return n ? (n.textContent || "") : null;`);
+      const wurzelNachFehler = await cdp.evaluate<string>(`return ${P}.root;`);
+      await fuelleFeld(ctx9, "Source root", MAIN);
+      await sleep(400);
+      rec("O9d", fehlerNotiz !== null && /must be absolute/.test(fehlerNotiz) && wurzelNachFehler === MAIN,
+        `Hinweiszeile nach relativem Pfad: ${q(fehlerNotiz)} · Wurzel unverändert=${wurzelNachFehler === MAIN}`);
 
       // Schalter: echter Klick auf den Schalter „Dot folders“ (ändert den Fingerabdruck nicht dauerhaft: wir klicken zweimal).
       const vorS = await cdp.evaluate<boolean>(`return ${P}.settings.includeDotFolders;`);
@@ -735,14 +741,14 @@ async function main(): Promise<void> {
     await klick(cdp, PRIMAER);
     const o4Wartet = await warteStatus(cdp, "Waiting for confirmation", 15000);
     // Die „Konflikte“-Gruppe ist zu: aufklappen wie ein Nutzer (Klick auf die Zusammenfassung).
-    await klick(cdp, `Array.from(document.querySelectorAll(".dmr-group summary")).find((s) => /conflict/.test(s.textContent || ""))`);
+    await klick(cdp, `Array.from(document.querySelectorAll(".okit-plan-group summary")).find((s) => /conflict/.test(s.textContent || ""))`);
     await sleep(300);
     const o4 = await lese(cdp);
     const kGruppe = o4.groups.find((gr) => /conflict/.test(gr.summary));
-    await klick(cdp, `Array.from(document.querySelectorAll(".dmr-overwrite-bar button")).find((b) => b.textContent.trim() === "Overwrite all")`);
+    await klick(cdp, `Array.from(document.querySelectorAll(".okit-plan-bar button")).find((b) => b.textContent.trim() === "Overwrite all")`);
     await sleep(300);
     const alle = await lese(cdp);
-    await klick(cdp, `Array.from(document.querySelectorAll(".dmr-overwrite-bar button")).find((b) => b.textContent.trim() === "Overwrite none")`);
+    await klick(cdp, `Array.from(document.querySelectorAll(".okit-plan-bar button")).find((b) => b.textContent.trim() === "Overwrite none")`);
     await sleep(300);
     const keine = await lese(cdp);
     await bild(cdp, "08-konflikte");
@@ -751,16 +757,16 @@ async function main(): Promise<void> {
       `Gruppe ${q(kGruppe?.summary)} · Anfang ${q(o4.boxes.map((x) => `${x.checked ? "x" : "-"}${x.disabled ? "d" : "e"}`))} · „Overwrite all“ ${q(alle.boxes.map((x) => `${x.checked ? "x" : "-"}${x.disabled ? "d" : "e"}`))} · „Overwrite none“ ${q(keine.boxes.map((x) => `${x.checked ? "x" : "-"}${x.disabled ? "d" : "e"}`))}`);
 
     // O4c: Fokus auf einem Körper-Kästchen, dann ein Neuaufbau des Körpers (notify).
-    await cdp.evaluate(`const b = document.querySelector(".dmr-overwrite"); b.focus(); return true;`);
+    await cdp.evaluate(`const b = document.querySelector(".okit-plan-check"); b.focus(); return true;`);
     const fokusVor = await cdp.evaluate<{ cls: string | null; label: string | null }>(`const a = document.activeElement; return { cls: a ? a.className : null, label: a ? a.getAttribute("aria-label") : null };`);
     await cdp.evaluate(`${P}.notify(); return true;`);
     await sleep(300);
     const fokusNach = await cdp.evaluate<{ cls: string | null; label: string | null; tag: string | null }>(`const a = document.activeElement; return { cls: a ? a.className : null, label: a ? a.getAttribute("aria-label") : null, tag: a ? a.tagName : null };`);
-    rec("O4c", (fokusVor.cls ?? "").split(" ").includes("dmr-overwrite") && (fokusNach.cls ?? "").split(" ").includes("dmr-overwrite") && fokusNach.tag === "INPUT" && fokusNach.label === fokusVor.label,
+    rec("O4c", (fokusVor.cls ?? "").split(" ").includes("okit-plan-check") && (fokusNach.cls ?? "").split(" ").includes("okit-plan-check") && fokusNach.tag === "INPUT" && fokusNach.label === fokusVor.label,
       `Fokus vor dem Neuaufbau: ${q(fokusVor.label)} (${q(fokusVor.cls)}) · danach: ${q(fokusNach.label)} (<${fokusNach.tag}> ${q(fokusNach.cls)})`);
 
     // O4b: nur clash1 ankreuzen (echter Klick auf das Kästchen), ausführen.
-    await klick(cdp, `document.querySelector('.dmr-overwrite[aria-label$="clash1.md"]')`);
+    await klick(cdp, `document.querySelector('.okit-plan-check[aria-label$="clash1.md"]')`);
     await sleep(200);
     const mitHaken = await lese(cdp);
     await klick(cdp, PRIMAER);
@@ -776,9 +782,9 @@ async function main(): Promise<void> {
     // Den zweiten Konflikt auflösen („Overwrite all“), damit er die folgenden Läufe nicht mehr zur Bestätigung zwingt.
     if (nach4.statusText !== "Waiting for confirmation") await klick(cdp, PRIMAER);
     if (await warteStatus(cdp, "Waiting for confirmation", 15000)) {
-      await klick(cdp, `Array.from(document.querySelectorAll(".dmr-group summary")).find((s) => /conflict/.test(s.textContent || ""))`);
+      await klick(cdp, `Array.from(document.querySelectorAll(".okit-plan-group summary")).find((s) => /conflict/.test(s.textContent || ""))`);
       await sleep(300);
-      await klick(cdp, `Array.from(document.querySelectorAll(".dmr-overwrite-bar button")).find((b) => b.textContent.trim() === "Overwrite all")`);
+      await klick(cdp, `Array.from(document.querySelectorAll(".okit-plan-bar button")).find((b) => b.textContent.trim() === "Overwrite all")`);
       await fuehreAus(cdp);
     }
     const alleGeloest = (await vaultLies(cdp, clash[1]!)) === text(join(MAIN, clash[1]!)) && (await cdp.evaluate<boolean>(`return ${P}.runner.pending() === null;`));
@@ -1222,25 +1228,25 @@ async function main(): Promise<void> {
       const o2v = await lese(cdp);
       const neu = o2v.groups.find((gr) => /new file/.test(gr.summary));
       const kappung = neu?.rows.length ?? 0;
-      await klick(cdp, `Array.from(document.querySelectorAll(".dmr-group summary")).find((s) => /new file/.test(s.textContent || ""))`);
+      await klick(cdp, `Array.from(document.querySelectorAll(".okit-plan-group summary")).find((s) => /new file/.test(s.textContent || ""))`);
       await sleep(300);
       const offen1 = await cdp.evaluate<{ open: boolean; sc: number; max: number; zeilen: number }>(`
-        const d = Array.from(document.querySelectorAll(".dmr-group")).find((x) => /new file/.test(x.querySelector("summary").textContent || "")); const bo = document.querySelector(".dmr-body");
-        bo.scrollTop = 600; return { open: d.open, sc: Math.round(bo.scrollTop), max: Math.round(bo.scrollHeight - bo.clientHeight), zeilen: d.querySelectorAll(".dmr-row").length };
+        const d = Array.from(document.querySelectorAll(".okit-plan-group")).find((x) => /new file/.test(x.querySelector("summary").textContent || "")); const bo = document.querySelector(".dmr-body");
+        bo.scrollTop = 600; return { open: d.open, sc: Math.round(bo.scrollTop), max: Math.round(bo.scrollHeight - bo.clientHeight), zeilen: d.querySelectorAll(".okit-plan-row").length };
       `);
       await sleep(200);
       await cdp.evaluate(`${P}.notify(); return true;`);
       await sleep(400);
       const nachNotify = await cdp.evaluate<{ open: boolean; sc: number; zeilen: number }>(`
-        const d = Array.from(document.querySelectorAll(".dmr-group")).find((x) => /new file/.test(x.querySelector("summary").textContent || "")); const bo = document.querySelector(".dmr-body");
-        return { open: d ? d.open : false, sc: Math.round(bo.scrollTop), zeilen: d ? d.querySelectorAll(".dmr-row").length : -1 };
+        const d = Array.from(document.querySelectorAll(".okit-plan-group")).find((x) => /new file/.test(x.querySelector("summary").textContent || "")); const bo = document.querySelector(".dmr-body");
+        return { open: d ? d.open : false, sc: Math.round(bo.scrollTop), zeilen: d ? d.querySelectorAll(".okit-plan-row").length : -1 };
       `);
       await bild(cdp, "14-vorschau-gross-aufgeklappt");
-      await klick(cdp, `Array.from(document.querySelectorAll(".dmr-group summary")).find((s) => /new file/.test(s.textContent || ""))`);
+      await klick(cdp, `Array.from(document.querySelectorAll(".okit-plan-group summary")).find((s) => /new file/.test(s.textContent || ""))`);
       await sleep(300);
       await cdp.evaluate(`${P}.notify(); return true;`);
       await sleep(400);
-      const zu = await cdp.evaluate<boolean>(`const d = Array.from(document.querySelectorAll(".dmr-group")).find((x) => /new file/.test(x.querySelector("summary").textContent || "")); return d ? d.open : true;`);
+      const zu = await cdp.evaluate<boolean>(`const d = Array.from(document.querySelectorAll(".okit-plan-group")).find((x) => /new file/.test(x.querySelector("summary").textContent || "")); return d ? d.open : true;`);
       // Die Löschgruppe war von Anfang an offen: zuklappen und neu aufbauen, sie bleibt zu.
       rec("O2", offen1.open && offen1.zeilen === 200 && offen1.sc >= 500 && nachNotify.open && Math.abs(nachNotify.sc - offen1.sc) <= 2 && zu === false,
         `Gruppe „neu“ ${q(neu?.summary)} (zunächst ${kappung} Zeilen sichtbar gekappt auf 200) per Klick aufgeklappt=${offen1.open}, ${offen1.zeilen} Zeilen · Körper auf ${offen1.sc}px (max ${offen1.max}) gerollt · nach notify(): offen=${nachNotify.open}, Scrollposition ${nachNotify.sc}px (Abweichung ${Math.abs(nachNotify.sc - offen1.sc)}px) · zugeklappt + notify(): offen=${zu}`);

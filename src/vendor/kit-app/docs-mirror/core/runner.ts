@@ -1,7 +1,9 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/core/runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/core/runner.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { createBusyGuard } from "../../../kit/busy-guard";
 import { createCooperativeYield } from "../../../kit/cooperative-yield";
-import { applyPlan } from "./apply";
+import { applyPlan, type HeldFile } from "./apply";
+import type { Protector } from "./protect";
+import type { PseudonymizeBatchStopReason } from "../../../kit-obsidian/pseudonymizer-batch";
 import { settingsFingerprint } from "./fingerprint";
 import { checkGuards, type ConfirmReason } from "./guards";
 import type { Manifest } from "./manifest";
@@ -32,13 +34,15 @@ export interface RunnerDeps {
   resolvePaths?: (root: string, vaultBase: string | null) => { root: string; vaultBase: string | null };
   /** Schrittweite des kooperativen Zeittors im Scan (Standard 250 ms); `0` = jede Runde. Nur für Tests. */
   paceEveryMs?: number;
+  /** Die Pseudonymisierung; der Schalter steht in den Einstellungen. Fehlt sie bei eingeschaltetem Schalter, wird keine Markdown-Datei geschrieben. */
+  protector?: Protector;
 }
 
 export type RunOutcome =
   | { kind: "busy" }
   | { kind: "blocked"; reason: "not-configured" | "vault-is-root" | "source-unreachable" | "source-empty" }
   | { kind: "waiting"; plan: Plan; reasons: ConfirmReason[] }
-  | { kind: "done"; info: RunInfo; aborted: boolean };
+  | { kind: "done"; info: RunInfo; aborted: boolean; stopped?: PseudonymizeBatchStopReason };
 
 /** `total` ist `null`, solange der Scan läuft: gezählt werden gelesene Einträge, die Gesamtzahl steht erst nach dem Plan fest. */
 /** `phase` ist `"plan"` beim Vergleichen von Quelle, Manifest und Vault (Gesamtzahl bekannt); ohne Angabe: Scan (`total` `null`) oder Schreiben. */
@@ -48,6 +52,8 @@ export interface Runner {
   run(mode: "manual" | "startup", signal: AbortSignal, onProgress?: Progress): Promise<RunOutcome>;
   execute(overwrite: ReadonlySet<string> | "all", signal: AbortSignal, onProgress?: Progress): Promise<RunOutcome>;
   pending(): Plan | null;
+  /** Vom Pseudonymizer im letzten ausgeführten Lauf zurückgehaltene Dateien (nur im Speicher: ihre Pfade werden nie abgelegt). */
+  held(): readonly HeldFile[];
   isBusy(): boolean;
 }
 
@@ -62,6 +68,8 @@ const GUARDED: PlanClass[] = ["delete", "conflict", "vault-modified"];
  *  Die Bestätigungsgründe prüft `start` zusätzlich (ein neuer Grund bei gleichem Plan fragt erneut). */
 function samePlan(a: Plan, b: Plan): boolean {
   for (const k of Object.keys(a.counts) as PlanClass[]) if (a.counts[k] !== b.counts[k]) return false;
+  // Ein gewechselter Schalter oder ein inzwischen fehlender Pseudonymizer ändert, WAS geschrieben wird: dann erneut fragen.
+  if (a.privacy?.mode !== b.privacy?.mode || a.privacy?.ready !== b.privacy?.ready || a.privacy?.unverifiable !== b.privacy?.unverifiable) return false;
   for (const cls of GUARDED) {
     const pa = a.items.filter((i) => i.cls === cls).map((i) => i.path).sort();
     const pb = b.items.filter((i) => i.cls === cls).map((i) => i.path).sort();
@@ -74,6 +82,7 @@ export function createRunner(deps: RunnerDeps): Runner {
   const guard = createBusyGuard();
   let pendingPlan: Plan | null = null;
   let pendingReasons: ConfirmReason[] = [];
+  let lastHeld: HeldFile[] = [];
 
   const failed = (fingerprint: string, error: string): RunInfo => ({
     at: deps.now(), ok: false, error, counts: { ...ZERO }, fingerprint,
@@ -109,8 +118,10 @@ export function createRunner(deps: RunnerDeps): Runner {
       // Fortschritt (mit bekannter Gesamtzahl) wie im Scan.
       let planned = 0;
       const plannedTotal = scan.files.length + Object.keys(manifest).length;
+      const mode = settings.pseudonymize;
       const plan = await buildPlan({
         scan, manifest, vault: deps.vault, readSource: deps.readSource,
+        privacy: { mode, ready: mode !== "off" && (deps.protector?.ready() ?? false) },
         step: async () => {
           planned++;
           await pacer.tick(() => onProgress?.(planned, plannedTotal, "plan"));
@@ -146,6 +157,8 @@ export function createRunner(deps: RunnerDeps): Runner {
     pendingPlan = null;
     let info: RunInfo;
     let aborted = false;
+    let stopped: PseudonymizeBatchStopReason | undefined;
+    lastHeld = [];
     try {
       const r = await applyPlan(plan, manifest, {
         vault: deps.vault,
@@ -154,10 +167,15 @@ export function createRunner(deps: RunnerDeps): Runner {
         signal,
         onProgress: onProgress ?? (() => {}),
         saveManifest: (m) => deps.state.save({ manifest: m }),
+        protector: deps.protector,
       }, { overwrite, saveEvery: SAVE_EVERY });
       aborted = r.aborted;
       info = { at: deps.now(), ok: r.counts.errors === 0, counts: r.counts, fingerprint };
       if (r.counts.errors > 0) info.error = "notice.partial";
+      lastHeld = r.held;
+      stopped = r.stopped;
+      // Angehalten ist kein Erfolg: es fehlt etwas, das nur der Nutzer beheben kann.
+      if (stopped !== undefined) { info.ok = false; info.error = "notice.pseudonymizerStopped"; }
     } catch {
       info = failed(fingerprint, "notice.failed");
     }
@@ -166,7 +184,7 @@ export function createRunner(deps: RunnerDeps): Runner {
       ? await trySave({ fingerprint, last: info })
       : await trySave({ last: info });
     if (!saved) info = failed(fingerprint, "notice.failed");
-    return { kind: "done", info, aborted };
+    return { kind: "done", info, aborted, ...(stopped !== undefined ? { stopped } : {}) };
   }
 
   async function start(
@@ -214,6 +232,7 @@ export function createRunner(deps: RunnerDeps): Runner {
     run: (_mode, signal, onProgress) => guarded(() => start("run", new Set(), signal, onProgress)),
     execute: (overwrite, signal, onProgress) => guarded(() => start("execute", overwrite, signal, onProgress)),
     pending: () => pendingPlan,
+    held: () => lastHeld,
     isBusy: () => guard.isBusy(),
   };
 }

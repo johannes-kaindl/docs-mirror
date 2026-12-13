@@ -1,7 +1,10 @@
 {
   "source": "code-kit",
-  "version": "0.115.0",
-  "sha": "dad00b9",
-  "vendored": "i18n.ts, ignore.ts, sha256.ts, cooperative-yield.ts, busy-guard.ts, format-bytes.ts, rel-path.ts, fold-case.ts, split-list.ts, ensure-dir.ts, settings_schema.ts, num.ts, bytes-equal.ts, is-record.ts, error-message.ts, settings.ts, cli-contract.ts, macrotask-pause.ts",
-  "license": "AGPL-3.0-or-later"
+  "version": "0.124.0",
+  "sha": "8bc6332",
+  "vendored": "i18n.ts, ignore.ts, sha256.ts, cooperative-yield.ts, busy-guard.ts, format-bytes.ts, rel-path.ts, fold-case.ts, split-list.ts, ensure-dir.ts, settings_schema.ts, num.ts, bytes-equal.ts, is-record.ts, error-message.ts, settings.ts, cli-contract.ts, code-spans.ts, critic-markup.ts, fences.ts, regexp-escape.ts, replaceable-spans.ts, text-window.ts, fence-body.ts, fnv1a.ts, iso-date.ts, placeholder.ts, rotation.ts, run-manifest.ts, crop.ts, macrotask-pause.ts",
+  "license": "AGPL-3.0-or-later",
+  "obsidian_kit_version": "0.151.0",
+  "obsidian_kit_sha": "9c966b1",
+  "obsidian_kit_vendored": "note-parts.ts, frontmatter.ts, frontmatter-patch.ts, pseudonymizer-source.ts, block-writer.ts, describe-provider.ts, drawpad-provider.ts, image-gen-provider.ts, image-generation-api.ts, note-edit.ts, ocr-provider.ts, plugin-id.ts, tasknotes-source.ts, vault-crews-source.ts, vault-path.ts, vault-write-guard.ts"
 }

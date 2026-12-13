@@ -1,11 +1,11 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/obsidian/confirm-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/obsidian/confirm-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { t, tn } from "../strings";
 import { getLang } from "../../../kit/i18n";
 import { formatBytes } from "../../../kit/format-bytes";
 import type { ConfirmReason } from "../core/guards";
 import type { Plan, PlanClass } from "../core/plan";
-import { guardTexts } from "../core/view-model";
+import { guardTexts, privacyNotes } from "../core/view-model";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 
 /** Klassen, die die Bestätigung mit Zahl nennt (ohne Nullzeilen); unverändert und nur im Vault ändern nichts. */
@@ -18,6 +18,7 @@ export function confirmRun(app: App, reasons: ConfirmReason[], plan: Plan, overw
   for (const cls of COUNTED) if (plan.counts[cls] > 0) message.push(tn(`plan.${cls}`, plan.counts[cls]));
   const sep = getLang() === "de" ? "," : ".";
   message.push(t("plan.mirrorSize", formatBytes(plan.mirrorBytes, { decimalSeparator: sep })));
+  message.push(...privacyNotes(plan));
   if (overwriteCount > 0) message.push(tn("confirm.overwrite", overwriteCount));
   return confirmAction(app, {
     title: t("confirm.title"),

@@ -88,7 +88,7 @@ async function seitenleiste(cdp: Cdp, bis: string): Promise<Rect | null> {
 async function oeffneGruppen(cdp: Cdp, nur?: RegExp): Promise<void> {
   await cdp.evaluate(`
     const re = ${nur ? nur.toString() : "null"};
-    for (const d of document.querySelectorAll(".dmr-group")) { const s = (d.querySelector("summary")?.textContent || "").trim(); d.open = re ? re.test(s) : true; }
+    for (const d of document.querySelectorAll(".okit-plan-group")) { const s = (d.querySelector("summary")?.textContent || "").trim(); d.open = re ? re.test(s) : true; }
     return true;`);
   await sleep(300);
 }
@@ -151,7 +151,7 @@ async function main(): Promise<void> {
     await warteStatus(cdp, "Waiting for confirmation");
     await breite(cdp, 460);
     await oeffneGruppen(cdp);
-    await aufnahme(cdp, "first-plan.png", await seitenleiste(cdp, ".dmr-group"));
+    await aufnahme(cdp, "first-plan.png", await seitenleiste(cdp, ".okit-plan-group"));
 
     // 2. Ausführen: Ergebnis-Karte.
     await klick(cdp, PRIMAER);
@@ -187,7 +187,7 @@ async function main(): Promise<void> {
     // Der Plan im Einzelnen: alle Gruppen offen, nur die Seitenleiste.
     await oeffneGruppen(cdp);
     await breite(cdp, 460);
-    await aufnahme(cdp, "plan.png", await seitenleiste(cdp, ".dmr-group"));
+    await aufnahme(cdp, "plan.png", await seitenleiste(cdp, ".okit-plan-group"));
 
     // Einstellungen: der Quellpfad ist in der Darstellung ein Platzhalter (der Wert in den Einstellungen bleibt unberührt).
     if (!ONLY || ONLY === "settings") {

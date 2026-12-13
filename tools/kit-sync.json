@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.136.0"
+      "ref": "0.151.0"
     },
     "code-kit": {
-      "ref": "0.115.0"
+      "ref": "0.124.0"
     }
   },
   "targets": [
@@ -29,7 +29,20 @@
         "is-record",
         "error-message",
         "settings",
-        "cli-contract"
+        "cli-contract",
+        "code-spans",
+        "critic-markup",
+        "fences",
+        "regexp-escape",
+        "replaceable-spans",
+        "text-window",
+        "fence-body",
+        "fnv1a",
+        "iso-date",
+        "placeholder",
+        "rotation",
+        "run-manifest",
+        "crop"
       ]
     },
     {
@@ -59,9 +72,22 @@
         "setting-body-host",
         "setting-status",
         "settings-overview",
-        "settings_walker"
+        "settings_walker",
+        "segmented-control",
+        "capability-apis",
+        "file-snapshot",
+        "path-reservation",
+        "plugin-api",
+        "pseudonymizer-batch",
+        "pseudonymizer-call",
+        "pseudonymizer-call-strings",
+        "write-ports"
       ],
       "rewrite": [
+        [
+          "../vendor/code-kit/web/",
+          "../kit/"
+        ],
         [
           "../vendor/code-kit/pure/",
           "../kit/"
@@ -69,6 +95,35 @@
         [
           "../pure/",
           "../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit",
+      "source": "obsidian-kit",
+      "from": "src/pure",
+      "modules": [
+        "note-parts",
+        "frontmatter",
+        "frontmatter-patch",
+        "pseudonymizer-source",
+        "block-writer",
+        "describe-provider",
+        "drawpad-provider",
+        "image-gen-provider",
+        "image-generation-api",
+        "note-edit",
+        "ocr-provider",
+        "plugin-id",
+        "tasknotes-source",
+        "vault-crews-source",
+        "vault-path",
+        "vault-write-guard"
+      ],
+      "rewrite": [
+        [
+          "../vendor/code-kit/pure/",
+          "./"
         ]
       ]
     },
@@ -117,9 +172,14 @@
         "plan",
         "apply",
         "runner",
-        "view-model"
+        "view-model",
+        "protect"
       ],
       "rewrite": [
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ],
         [
           "../../../vendor/code-kit/pure/",
           "../../../kit/"
@@ -145,9 +205,14 @@
         "settings-tab",
         "source-fs",
         "vault-io",
-        "view"
+        "view",
+        "protect"
       ],
       "rewrite": [
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ],
         [
           "../../../vendor/code-kit/pure/",
           "../../../kit/"

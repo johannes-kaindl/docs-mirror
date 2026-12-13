@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/core/fingerprint.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/core/fingerprint.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { sha256HexUtf8 } from "../../../kit/sha256";
 import type { DocsMirrorSettings } from "./settings";
 
@@ -14,6 +14,8 @@ export function settingsFingerprint(s: DocsMirrorSettings, root: string): string
     ["extensions", s.extensions.slice().sort()],
     ["maxFileBytes", s.maxFileBytes],
     ["includeDotFolders", s.includeDotFolders],
+    // Nur wenn an: sonst fragte jedes bestehende Gerät nach dem Update einmal grundlos nach.
+    ...(s.pseudonymize === "off" ? [] : [["pseudonymize", s.pseudonymize]]),
   ]);
   return sha256HexUtf8(canonical);
 }

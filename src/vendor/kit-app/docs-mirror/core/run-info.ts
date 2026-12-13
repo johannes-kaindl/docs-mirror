@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/core/run-info.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/core/run-info.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 export interface RunCounts {
   created: number;
   updated: number;
@@ -7,6 +7,18 @@ export interface RunCounts {
   overwritten: number;
   skipped: number;
   errors: number;
+  /** Nur mit Pseudonymisieren, nur wenn über 0: nicht geschrieben, wartet auf den Pseudonymizer. */
+  waiting?: number;
+  /** Nicht geschrieben, weil nicht vollständig prüfbar. */
+  unverifiable?: number;
+  /** Nicht geschrieben, weil der Pseudonymizer fehlte, gesperrt oder nicht bereit war. */
+  unavailable?: number;
+  /** „Verlangt“: Nicht-Markdown-Quelldateien, die nicht gespiegelt werden. */
+  attachments?: number;
+  /** „Verlangt“: ungeprüfte Fassungen aus früheren Läufen, die im Vault liegen bleiben. */
+  stale?: number;
+  /** In „Wenn verfügbar“ ungeprüft geschrieben. */
+  plain?: number;
 }
 
 export interface RunInfo {
@@ -19,7 +31,9 @@ export interface RunInfo {
 
 export type RunStatus = "not-configured" | "never" | "running" | "waiting" | "unreachable" | "error" | "current";
 
-const COUNT_KEYS: (keyof RunCounts)[] = ["created", "updated", "unchanged", "deleted", "overwritten", "skipped", "errors"];
+const COUNT_KEYS = ["created", "updated", "unchanged", "deleted", "overwritten", "skipped", "errors"] as const;
+/** Spätere Zähler: fehlen in gespeicherten Läufen. */
+export const PRIVACY_COUNT_KEYS = ["waiting", "unverifiable", "unavailable", "attachments", "stale", "plain"] as const;
 
 /** Liest die letzte Lauf-Info; bei jedem Defekt null (der Status fällt dann auf „nie gelaufen“). */
 export function parseRunInfo(raw: unknown): RunInfo | null {
@@ -37,6 +51,10 @@ export function parseRunInfo(raw: unknown): RunInfo | null {
     const v = cr[k];
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return null;
     counts[k] = v;
+  }
+  for (const k of PRIVACY_COUNT_KEYS) {
+    const v = cr[k];
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) counts[k] = v;
   }
   const info: RunInfo = { at: o.at, ok: o.ok, counts, fingerprint: o.fingerprint };
   if (typeof o.error === "string") info.error = o.error;

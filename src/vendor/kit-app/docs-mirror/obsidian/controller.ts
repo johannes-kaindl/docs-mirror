@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { FileSystemAdapter, Notice, Platform, type App, type Plugin } from "obsidian";
-import { t } from "../strings";
+import { t, tn } from "../strings";
 import type { ConfirmReason } from "../core/guards";
 import { statusOf, type RunInfo, type RunStatus } from "../core/run-info";
 import { createRunner, type Progress, type Runner, type RunnerDeps, type RunOutcome } from "../core/runner";
@@ -15,6 +15,8 @@ import { DocsMirrorSettingTab, type SettingsHost } from "./settings-tab";
 import { createSourcePort } from "./source-fs";
 import { resolveRealPathsNode } from "./real-paths";
 import { createVaultPort } from "./vault-io";
+import { createProtector } from "./protect";
+import { resolvePseudonymizerCallStrings } from "../../../kit-obsidian/pseudonymizer-call-strings";
 import { activateView, DocsMirrorView, VIEW_TYPE_DOCS_MIRROR, type DocsMirrorHost } from "./view";
 import { formatBytes } from "../../../kit/format-bytes";
 import { getLang } from "../../../kit/i18n";
@@ -88,6 +90,8 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
       },
       // Symlinks und andere Schreibweisen löst nur das Dateisystem auf; der Kern vergleicht danach Text.
       resolvePaths: resolveRealPathsNode,
+      // Der Pseudonymizer dieses Vaults (des Ziels); der Schalter steht in den Einstellungen.
+      protector: createProtector(this.app, this.plugin.manifest.id),
     });
 
     this.plugin.registerView(VIEW_TYPE_DOCS_MIRROR, (leaf) => new DocsMirrorView(leaf, this));
@@ -130,6 +134,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
       progress: this.progress,
       waiting: pending !== null,
       reasons: pending?.reasons ?? [],
+      held: this.runner.held(),
     }, { time: (ms) => new Date(ms).toLocaleString(getLang()) });
   }
 
@@ -300,7 +305,8 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
         new Notice(t("notice.waiting"));
         return;
       case "done": {
-        this.waitingReasons = [];
+        // Ein Abbruch beim erneuten Prüfen lässt den wartenden Plan stehen; seine Gründe gelten dann weiter.
+        if (this.runner.pending() === null) this.waitingReasons = [];
         if (outcome.aborted) {
           // Ein Abbruch vor dem Scan speichert nichts: der Stand des Geräts gilt, nicht die leere Info des Runners.
           await this.reloadLast();
@@ -308,14 +314,25 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
           return;
         }
         this.last = outcome.info;
-        if (!outcome.info.ok) new Notice(t(outcome.info.error === "notice.partial" ? "notice.partial" : "notice.failed"));
+        const c = outcome.info.counts;
+        const stale = c.stale ? ` ${tn("notice.stale", c.stale)}` : "";
+        if (outcome.stopped !== undefined) new Notice(`${this.stoppedText(outcome.stopped)}${stale}`);
+        else if (!outcome.info.ok) new Notice(`${t(outcome.info.error === "notice.partial" ? "notice.partial" : "notice.failed")}${stale}`);
         else if (manual) {
-          const c = outcome.info.counts;
-          new Notice(t("notice.done", c.created + c.updated + c.overwritten, c.deleted));
+          new Notice(`${t("notice.done", c.created + c.updated + c.overwritten, c.deleted)}${stale}`);
+          const held = (c.waiting ?? 0) + (c.unverifiable ?? 0);
+          if (held > 0) new Notice(tn("notice.held", held));
         }
         return;
       }
     }
+  }
+
+  /** Der Grund in den Worten des Kits, wo er das Plugin betrifft; nie eine Meldung aus dem Lauf. */
+  private stoppedText(why: string): string {
+    const reasons = resolvePseudonymizerCallStrings({ lang: getLang() === "de" ? "de" : "en" }).unavailable;
+    const reason = why === "absent" || why === "not-set-up" || why === "locked" ? ` ${reasons[why]}` : "";
+    return `${t("notice.pseudonymizerStopped")}${reason}`;
   }
 
   private async reloadLast(): Promise<void> {

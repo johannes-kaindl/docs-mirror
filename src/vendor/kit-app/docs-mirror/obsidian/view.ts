@@ -1,9 +1,9 @@
-// vendored from obsidian-kit@0.136.0, src/apps/docs-mirror/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ItemView, type App, type WorkspaceLeaf } from "obsidian";
 import { t } from "../strings";
 import type { ViewModel } from "../core/view-model";
 import { planCardGroups, renderPlan, type OverwriteSelection } from "./plan-view";
-import { keepPlanCardFocus, prunePlanCardSelection } from "../../../kit-obsidian/plan-card";
+import { keepPlanCardFocus, prunePlanCardSelection, renderPlanCard } from "../../../kit-obsidian/plan-card";
 import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { buildStatus, paintStatus, type StatusParts } from "../../../kit-obsidian/status-indicator";
 
@@ -123,6 +123,13 @@ export class DocsMirrorView extends ItemView {
     }
     if (vm.hasPlan) renderPlan(body, vm, this.overwrite, this.openState);
     if (vm.showResult) this.renderResult(body, vm);
+    if (vm.held.length > 0) {
+      renderPlanCard(body, {
+        heading: t("view.heldHeading"),
+        notes: vm.heldNotes,
+        groups: vm.held.map((g) => ({ id: `held-${g.id}`, label: g.label, more: g.more, rows: g.paths.map((p) => ({ key: p, label: p, note: g.notes?.[p] ?? null })) })),
+      }, { openState: this.openState });
+    }
   }
 
   private renderResult(body: HTMLElement, vm: ViewModel): void {
