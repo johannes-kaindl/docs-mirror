@@ -15,10 +15,10 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { cwd } from "node:process";
 
-import { parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
-import { Cdp, attachTo, bereiteInstanzVor, clearNotices, clickReal, pollUntil, requireVisible, schliesseEinstellungen } from "../../tools/obsidian-cdp/cdp.js";
-import { boxOf, capture, setWindowSize, writeShot, type Rect } from "../../tools/obsidian-cdp/shot.js";
-import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
+import { parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
+import { Cdp, attachTo, bereiteInstanzVor, clearNotices, clickReal, pollUntil, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
+import { boxOf, capture, setWindowSize, writeShot, type Rect } from "../../../tools/obsidian-cdp/shot.js";
+import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 
 const REPO_ROOT = cwd();
 const PLUGIN_ID = "docs-mirror";
