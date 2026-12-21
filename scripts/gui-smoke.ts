@@ -34,12 +34,12 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, r
 import { dirname, join } from "node:path";
 import { cwd } from "node:process";
 
-import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, clickReal, istAbgebrochen, notices, pollUntil, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
-import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
+import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, clickReal, istAbgebrochen, notices, pollUntil, requireVisible, schliesseEinstellungen } from "../../tools/obsidian-cdp/cdp.js";
+import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 import { MB } from "../src/vendor/kit-app/docs-mirror/core/settings.js";
-import { gegenprobeErreichbarkeit, messeErreichbarkeit, zeichnePflicht } from "../../../tools/obsidian-cdp/pflichtpunkte.js";
-import { capture, setWindowSize } from "../../../tools/obsidian-cdp/shot.js";
+import { gegenprobeErreichbarkeit, messeErreichbarkeit, zeichnePflicht } from "../../tools/obsidian-cdp/pflichtpunkte.js";
+import { capture, setWindowSize } from "../../tools/obsidian-cdp/shot.js";
 
 const REPO_NAME = "docs-mirror";
 const PLUGIN_ID = "docs-mirror";

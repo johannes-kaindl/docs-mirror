@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Orientierung für KI-Agenten und Mitwirkende an diesem Repository. Workspace-weite Standards (comply-or-explain): siehe `../../../workspace/_docs/CONVENTIONS.md` (maintainer-lokal, nicht Teil dieses Repos, ignorieren, falls im Klon nicht vorhanden).
+Orientierung für KI-Agenten und Mitwirkende an diesem Repository. Workspace-weite Standards (comply-or-explain): siehe `../../workspace/_docs/CONVENTIONS.md` (maintainer-lokal, nicht Teil dieses Repos, ignorieren, falls im Klon nicht vorhanden).
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
@@ -45,12 +45,12 @@ scripts/probe-adapter.ts   Adapter-Messung (docs/ADAPTER-MESSUNG.md)
 
 - `npm run gate` lintet, prüft Typen, testet und baut; Pflicht vor jedem Commit.
 - `npm run lint` (Zero Warnings), `npm test`, `npm run build` einzeln.
-- `npm run typecheck`, `typecheck:test`, `typecheck:scripts` (überspringt sich mit Hinweis ohne `../../tools/obsidian-cdp`).
+- `npm run typecheck`, `typecheck:test`, `typecheck:scripts` (überspringt sich mit Hinweis ohne `../tools/obsidian-cdp`).
 - `sh tools/sync-kit.sh [--check]` vendort nach den Pins in `tools/kit-sync.json`.
 - `npm run deploy` baut und kopiert `main.js`, `manifest.json`, `styles.css` nach `$OBSIDIAN_PLUGIN_DIR`.
 - `npm run smoke:gui -- --setup` baut Quelle und Vault im Staging (`$STAGING_VAULTS_DIR`); `npm run smoke:gui -- --port <port>` fährt den Smoke gegen die Zweitinstanz.
 - `npm run probe:adapter -- --port <port>` misst die Adapter-Semantik neu.
-- `python3 ../../tools/treiber_check.py` prüft die Treiber-Regeln des Dachs.
+- `python3 ../tools/treiber_check.py` prüft die Treiber-Regeln des Dachs.
 
 ## Conventions
 
@@ -58,7 +58,7 @@ scripts/probe-adapter.ts   Adapter-Messung (docs/ADAPTER-MESSUNG.md)
 - `styles.css` ist eine Kopie der Kit-Konstanten; `tests/wiring.test.ts` (`missingKitCss`) wird rot, wenn sie abweicht.
 - CSS-Präfix `dmr-`, nur Theme-Variablen, kein `!important`, kein `:has()`.
 - Markdown-Dateien: ein Absatz je Zeile.
-- Release nur über den Master (CORE-AGENT-14); `npm run release` braucht das Dach (`../../tools/release/`).
+- Release nur über den Master (CORE-AGENT-14); `npm run release` braucht das Dach (`../tools/release/`).
 
 ## Gotchas
 
