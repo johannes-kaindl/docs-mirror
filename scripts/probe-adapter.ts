@@ -17,8 +17,8 @@
  *
  * Ausgabe: je Frage „gemessen / nicht gemessen“ mit Rohbefund (genaue Fehlermeldungen).
  */
-import { parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
-import { attachTo, bereiteInstanzVor, requireVisible } from "../../tools/obsidian-cdp/cdp.js";
+import { parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
+import { attachTo, bereiteInstanzVor, requireVisible } from "../../../tools/obsidian-cdp/cdp.js";
 
 const REPO_NAME = "docs-mirror";
 
