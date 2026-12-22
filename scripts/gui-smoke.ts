@@ -1467,16 +1467,23 @@ async function main(): Promise<void> {
           window.__w48restore = () => weg();
           return true;
         `);
+        // Ein veralteter Plan wird zuerst nur neu geplant (`running` kurz true, nichts geschrieben): so lange bestätigen, bis der Abbruch im Schreiben gegriffen hat.
         let lief = false;
         for (let versuch = 0; versuch < 3 && !lief; versuch++) {
           await klick(cdp, PRIMAER);
           if (await leseDialog(cdp, 3000)) await klickeDialogKnopf(cdp, "Run plan");
-          lief = await warteRenderer(cdp, `${P}.running === true`, 6000, 20);
+          await warteRenderer(cdp, `${P}.running === true`, 6000, 20);
+          await warteRenderer(cdp, `${P}.running === false`, 60000, 50);
+          lief = await cdp.evaluate<boolean>(`return window.__w48cancelAt > 0;`);
           if (!lief) await warteStatus(cdp, "Waiting for confirmation", 30000);
         }
-        // Erst abbrechen, wenn das Schreiben begonnen hat (eine Quelldatei mit der Marke liegt im Vault); ein Abbruch im Scan speichert nichts und ist ein anderer Fall.
-        const schreibt = await warteRenderer(cdp, `(async () => { for (let i = 0; i < ${BIG_COUNT}; i += 7) { const v = await app.vault.adapter.read(${q(bigFiles)}[i]).catch(() => null); if (v !== null && v.includes("w48-abbruch " + i)) return true; } return false; })()`, 30000, 40);
-        await warteRenderer(cdp, `window.__w48cancelAt > 0`, 20000, 20);
+        // Mitten im Schreiben: ein Teil der Vault-Dateien trägt die Marke, ein Teil nicht (`pollUntil` wartet auf kein Promise, darum `evaluate`).
+        const teil = await cdp.evaluate<{ neu: number; alt: number }>(`
+          let neu = 0, alt = 0;
+          for (let i = 0; i < ${BIG_COUNT}; i += 7) { const v = await app.vault.adapter.read(${q(bigFiles)}[i]).catch(() => null); if (v !== null && v.includes("w48-abbruch " + i)) neu++; else alt++; }
+          return { neu, alt };
+        `);
+        const schreibt = teil.neu > 0 && teil.alt > 0;
         await cdp.evaluate(`window.__w48restore?.(); return true;`);
         await sleep(1500);
         console.log(`  [W1-Diagnose] ${await cdp.evaluate<string>(`return JSON.stringify({ cancelAt: window.__w48cancelAt, running: ${P}.running, wartet: ${P}.waitingPlan() !== null, status: ${P}.status(), last: ${P}.last });`)}`);
@@ -1486,8 +1493,8 @@ async function main(): Promise<void> {
         const st = await cliStatus();
         const vorNach = await vaultDateien(cdp);
         const geschriebenW = vorNach.filter((f) => f.startsWith("bigrepo/")).length;
-        abbruchOk = lief && statusSidebar && /cancelled/.test(st);
-        wDetail = `lief=${lief} · schreibt=${schreibt} · Seitenleiste ${q(ansW.statusText)} (erwartet „Cancelled, the next sync catches up“: ${statusSidebar}) · CLI-Status enthält cancelled: ${/cancelled/.test(st)} (${st.replace(/\s+/g, " ").slice(0, 160)}) · Handler: ${handler}`;
+        abbruchOk = lief && schreibt && statusSidebar && /cancelled/.test(st);
+        wDetail = `lief=${lief} · Stichprobe beim Abbruch ${teil.neu} neu / ${teil.alt} alt · Seitenleiste ${q(ansW.statusText)} (erwartet „Cancelled, the next sync catches up“: ${statusSidebar}) · CLI-Status enthält cancelled: ${/cancelled/.test(st)} (${st.replace(/\s+/g, " ").slice(0, 160)}) · Handler: ${handler}`;
         // Nachholen
         // Nachholen: nach dem Abbruch wartet ein neuer Plan auf die Bestätigung; „Run plan“ bestätigen, bis der Lauf bis zum Ende gelaufen ist.
         let nachW = false;
@@ -1586,11 +1593,18 @@ async function main(): Promise<void> {
         await clickReal(cdp, `document.querySelector(".modal .okit-code-confirm input")`);
         await klickeDialogKnopf(cdp, "Continue");
         const bereit = await pollUntil<boolean>(cdp, `return app.plugins.plugins.pseudonymizer.api.status().state === "ready";`, 10_000, 250);
-        const lerne = (name: string, mail: string): Promise<string> => cdp.evaluate<string>(`
-          const r = await app.plugins.plugins.pseudonymizer.api.transform({ caller: "smoke", documentKey: "smoke:" + ${q(mail)}, interactive: false,
-            parts: [{ id: "a", kind: "text", value: ${q(`${name} <${mail}>`)} }], entities: [{ name: ${q(name)}, email: ${q(mail)} }] });
-          return JSON.stringify(r).slice(0, 200);
-        `);
+        // Neue Werte legt der Pseudonymizer nur nach einer Entscheidung an (`interactive: false` gibt `deferred`): das Prüffenster mit den Vorgaben bestätigen.
+        const lerne = async (name: string, mail: string): Promise<string> => {
+          await cdp.evaluate<boolean>(`
+            window.__psLern = app.plugins.plugins.pseudonymizer.api.transform({ caller: "smoke", documentKey: "smoke:" + ${q(mail)}, interactive: true,
+              parts: [{ id: "a", kind: "text", value: ${q(`${name} <${mail}>`)} }], entities: [{ name: ${q(name)}, email: ${q(mail)} }] });
+            return true;
+          `);
+          if (await pollUntil<boolean>(cdp, `return Boolean(document.querySelector(".modal.pseu-review-modal .modal-button-container button"));`, 8000, 250)) {
+            await clickReal(cdp, `Array.from(document.querySelectorAll(".modal.pseu-review-modal .modal-button-container button")).pop()`);
+          }
+          return cdp.evaluate<string>(`return JSON.stringify(await window.__psLern).slice(0, 200);`);
+        };
         const l1 = await lerne("Berta Beispiel", "berta.beispiel@example.org");
         const n3 = await lauf();
         const p3 = await vault(PERSON);
