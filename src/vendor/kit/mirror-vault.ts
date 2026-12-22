@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/mirror-vault.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/pure/mirror-vault.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror, the target over a host file adapter. Every path is checked before it reaches the adapter (`rel-path`), nothing under the
  *  configuration folder is listed, written or removed, and temporary files have their own place. The adapter is injected: no host import.
  *  Origin: obsidian-kit `apps/docs-mirror/obsidian/vault-io.ts` (Welle 48); configuration folder, temporary folder and prefix are options now. */

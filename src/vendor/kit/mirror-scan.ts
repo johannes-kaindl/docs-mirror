@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/mirror-scan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/pure/mirror-scan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror of a folder tree, part 1: scan the source through a port. Depth first, patterns decide which folders count, collisions of the target
  *  paths are reported instead of resolved. Pure: the port does the I/O. Family: `mirror-manifest`, `mirror-plan`, `mirror-apply`, `mirror-run`, `mirror-vault`.
  *  Origin: obsidian-kit `apps/docs-mirror/core/scan.ts` (Welle 48); collision grouping is linear now (it copied the group per member). */

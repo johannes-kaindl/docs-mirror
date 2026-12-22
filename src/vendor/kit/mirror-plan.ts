@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/mirror-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/pure/mirror-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror, the plan: compares scan, manifest and target (`MirrorVaultPort`) and names per path what a run would do; writes nothing.
  *  Also the safeguards on a plan (`checkMirrorGuards`) and the fingerprint of the settings that decide what is mirrored. Pure.
  *  Origin: obsidian-kit `apps/docs-mirror/core/{plan,guards,fingerprint}.ts` (Welle 48); the grouping by folded name and the check for unreadable

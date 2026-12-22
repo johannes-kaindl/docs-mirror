@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/obsidian/vault-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/obsidian/vault-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { createAdapterMirrorVault } from "../../../kit/mirror-vault";
 import type { VaultPort } from "../core/types";

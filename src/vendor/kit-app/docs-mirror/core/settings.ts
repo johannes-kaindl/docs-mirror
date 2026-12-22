@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { check, oneOf, validateSettings, type FieldCheck } from "../../../kit/settings_schema";
 import { PSEUDONYMIZE_MODES, type PseudonymizeMode } from "../../../kit/pseudonymize-mode";
 

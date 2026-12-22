@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ABORTED_ERROR, type ConfirmReason, type Plan, type Progress, type RunInfo, type RunOutcome, type RunStatus, type Runner, type RunnerDeps } from "../core/types";
 import { createMirrorRunner, mirrorStatusOf, type MirrorRootCheck, validateMirrorRoot } from "../../../kit/mirror-run";
 import { FileSystemAdapter, Notice, Platform, type App, type Plugin } from "obsidian";

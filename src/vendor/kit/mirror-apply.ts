@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/mirror-apply.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/pure/mirror-apply.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror, apply a plan: all deletions first, then all writes; per file a temporary file, checked against the bytes read, then swapped in.
  *  The failure mode is "file missing", never "file half". Deletes only what the manifest holds. An optional privacy transform (`MirrorProtector`)
  *  can change or hold back markdown files. Pure: every effect goes through `MirrorApplyIo`. Origin: obsidian-kit
@@ -250,6 +250,8 @@ export async function applyMirrorPlan<Stop extends string = string, Place = unkn
       if (p.kind === "error") { fail(it.path, new Error("the pseudonymizer failed")); return; }
       out = p.bytes;
       checked = p.checked;
+      // Neu prüfen ohne Prüfung (Pseudonymizer mitten im Lauf gesperrt): die vorhandene Datei kann schon pseudonymisiert sein, Klartext käme darüber.
+      if (checked === null && it.reason === "recheck") { hold(it, "unavailable"); return; }
     }
     if (privacy && checked === null) counts.plain = (counts.plain ?? 0) + 1;
     const vaultHash = out === bytes ? hash : sha256Hex(out);

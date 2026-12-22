@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Namen des Docs-Mirror-Kerns: Aliase auf die Spiegel-Bausteine von code-kit (`mirror-*`), mit den Typen des Plugins `pseudonymizer` für Stop und Place.
  *  Hier liegt keine Logik; sie wohnt im Baustein (Quelle: `apps/docs-mirror/core/*`, Welle 48). */
 import type { HeldPlace } from "../../../kit/held-places";

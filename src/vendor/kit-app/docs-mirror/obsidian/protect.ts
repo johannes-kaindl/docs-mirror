@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/obsidian/protect.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/obsidian/protect.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Pseudonymisierung einer Markdown-Datei auf dem Weg in den Vault: Kit-Stapel (`pseudonymizeBatch`, nie mit Fenster) gegen das Plugin `pseudonymizer` IM ZIEL-VAULT, mit dessen Tabelle.
  *
  *  Gesendet werden der Zielpfad (je Segment ein Teil der Art `filename`), die Text-Eigenschaften und der Text (`splitNote` der App `pseudonymizer`: derselbe Weg wie „Diese Notiz pseudonymisieren“;

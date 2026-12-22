@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.161.0",
-  "sha": "4e7e2ea",
+  "version": "0.161.1",
+  "sha": "5adadc3",
   "vendored": "cli-actions.ts, help-setting.ts, confirm.ts, device-store.ts, plugin-language.ts, plugin-settings.ts, sidebar-view.ts, status-indicator.ts, folder-suggest.ts, line-list-setting.ts, plan-card.ts, setting-body-host.ts, setting-status.ts, settings-overview.ts, settings_walker.ts, segmented-control.ts, capability-apis.ts, file-snapshot.ts, path-reservation.ts, plugin-api.ts, pseudonymizer-batch.ts, pseudonymizer-call.ts, pseudonymizer-call-strings.ts, write-ports.ts, desktop-require.ts, external-settings.ts, folder-read-port.ts, plugin-dir.ts, shared-settings.ts",
   "license": "AGPL-3.0-or-later"
 }

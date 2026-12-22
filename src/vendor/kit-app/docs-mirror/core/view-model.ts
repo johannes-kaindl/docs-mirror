@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ConfirmReason, HeldFile, HeldPlace, HoldReason, Plan, PlanClass, PlanItem, RunInfo, RunStatus } from "./types";
 import { MIRROR_PRIVACY_COUNT_KEYS } from "../../../kit/mirror-run";
 import type { MirrorRunCounts } from "../../../kit/mirror-apply";
