@@ -1,19 +1,17 @@
-// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { ABORTED_ERROR, type ConfirmReason, type Plan, type Progress, type RunInfo, type RunOutcome, type RunStatus, type Runner, type RunnerDeps } from "../core/types";
+import { createMirrorRunner, mirrorStatusOf, type MirrorRootCheck, validateMirrorRoot } from "../../../kit/mirror-run";
 import { FileSystemAdapter, Notice, Platform, type App, type Plugin } from "obsidian";
 import { t, tn } from "../strings";
-import type { ConfirmReason } from "../core/guards";
-import { statusOf, type RunInfo, type RunStatus } from "../core/run-info";
-import { createRunner, type Progress, type Runner, type RunnerDeps, type RunOutcome } from "../core/runner";
-import type { Plan } from "../core/plan";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { registerDocsMirrorCli } from "./cli";
-import { loadSettings, validateRoot, type DocsMirrorSettings, type RootCheck } from "../core/settings";
+import { loadSettings, type DocsMirrorSettings } from "../core/settings";
 import { buildViewModel, isOverwritable, type RunProgress, type ViewModel } from "../core/view-model";
 import { confirmRun } from "./confirm-run";
 import { createDeviceState } from "./device-state";
 import { DocsMirrorSettingTab, type SettingsHost } from "./settings-tab";
-import { createSourcePort } from "./source-fs";
-import { resolveRealPathsNode } from "./real-paths";
+import { createFolderReadPort, desktopRealPath, type FolderReadPort } from "../../../kit-obsidian/folder-read-port";
+import { pluginDir } from "../../../kit-obsidian/plugin-dir";
 import { createVaultPort } from "./vault-io";
 import { createProtector } from "./protect";
 import { resolvePseudonymizerCallStrings } from "../../../kit-obsidian/pseudonymizer-call-strings";
@@ -37,7 +35,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     clear: (id) => { window.clearTimeout(id); },
   };
   /** Baut den Runner; austauschbar für Tests. */
-  makeRunner: (deps: RunnerDeps) => Runner = createRunner;
+  makeRunner: (deps: RunnerDeps) => Runner = createMirrorRunner;
   /** Ergebnis der Anmeldung am Obsidian-CLI (leer, wo die App `registerCliHandler` nicht kennt). */
   cli!: CliRegistration;
 
@@ -49,13 +47,15 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   private progress: RunProgress | null = null;
   private waitingReasons: ConfirmReason[] = [];
   private abort: AbortController | null = null;
-  private runSource: ReturnType<typeof createSourcePort> | null = null;
+  private runSource: FolderReadPort | null = null;
   private startupTimer: number | null = null;
   private unloaded = false;
   private readonly macrotask = createMacrotaskPause();
   private warnedLarge = false;
   private savedJson = "";
   private readonly listeners = new Set<() => void>();
+
+  private settingTab: DocsMirrorSettingTab | null = null;
 
   constructor(readonly plugin: Plugin) {}
 
@@ -71,10 +71,10 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     this.root = state.root;
     this.last = state.last;
 
-    const tempDir = `${this.app.vault.configDir}/plugins/${this.plugin.manifest.id}/tmp`;
+    const tempDir = `${pluginDir(this.plugin)}/tmp`;
     // Die Quelle hängt an der Wurzel von jetzt, nicht an der beim Start: ein Wurzelwechsel gilt ab dem nächsten Lauf.
     // Die Wurzel gilt je Lauf: `perform` baut den Quellanschluss einmal; ein Wurzelwechsel mitten im Lauf wirkt erst im nächsten.
-    const source = (): ReturnType<typeof createSourcePort> => this.runSource ?? createSourcePort(this.root);
+    const source = (): FolderReadPort => this.runSource ?? createFolderReadPort(this.root);
     this.runner = this.makeRunner({
       source: { readdir: (rel) => source().readdir(rel) },
       readSource: (path) => source().readFile(path),
@@ -89,7 +89,8 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
         return adapter instanceof FileSystemAdapter ? adapter.getBasePath() : null;
       },
       // Symlinks und andere Schreibweisen löst nur das Dateisystem auf; der Kern vergleicht danach Text.
-      resolvePaths: resolveRealPathsNode,
+      // Symlinks und `/tmp` gegen `/private/tmp` auflösen, damit der Kern Wurzel und Vault als Text vergleichen kann.
+      resolvePaths: (root, vaultBase) => ({ root: desktopRealPath(root), vaultBase: vaultBase === null ? null : desktopRealPath(vaultBase) }),
       // Der Pseudonymizer dieses Vaults (des Ziels); der Schalter steht in den Einstellungen.
       protector: createProtector(this.app, this.plugin.manifest.id),
     });
@@ -98,8 +99,17 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     this.plugin.addCommand({ id: "open", name: t("command.open"), callback: () => { void activateView(this.app); } });
     this.plugin.addCommand({ id: "sync-now", name: t("command.syncNow"), callback: () => { this.syncNow(); } });
     this.plugin.addCommand({ id: "show-plan", name: t("command.showPlan"), callback: () => { void this.showPlan(); } });
+    this.plugin.addCommand({
+      id: "recheck", name: t("command.recheck"),
+      checkCallback: (checking) => {
+        if (this.settings.pseudonymize === "off" || !this.isConfigured()) return false;
+        if (!checking) void this.recheck();
+        return true;
+      },
+    });
     this.plugin.addRibbonIcon("folder-sync", t("command.open"), () => { void activateView(this.app); });
-    this.plugin.addSettingTab(new DocsMirrorSettingTab(this.app, this.plugin, this));
+    this.settingTab = new DocsMirrorSettingTab(this.app, this.plugin, this);
+    this.plugin.addSettingTab(this.settingTab);
     this.cli = registerDocsMirrorCli(this.plugin, this);
 
     // Der Startlauf beginnt erst, wenn der Arbeitsbereich steht, und nach einer Atempause; er öffnet nie ein Modal.
@@ -148,18 +158,21 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
 
   status(): RunStatus {
     const last = this.last;
-    return statusOf({
-      configured: validateRoot(this.root).ok,
+    const status = mirrorStatusOf({
+      configured: validateMirrorRoot(this.root).ok,
       running: this.running,
       waiting: this.waitingPlan() !== null,
       last,
       reachable: !(last !== null && !last.ok && last.error === "status.unreachable"),
     });
+    // Ein beim Schreiben abgebrochener Lauf ist weder „Aktuell“ noch ein Fehler: er sagt, dass der nächste nachholt.
+    return status === "error" && last?.error === ABORTED_ERROR ? "aborted" : status;
   }
 
-  isConfigured(): boolean { return validateRoot(this.root).ok; }
+  isConfigured(): boolean { return validateMirrorRoot(this.root).ok; }
 
   isRunning(): boolean { return this.running; }
+  isConfirming(): boolean { return this.confirming; }
 
   /** Läuft ein Lauf, dem noch kein Abbruch gesagt wurde? */
   canCancel(): boolean { return this.running && this.abort !== null && !this.abort.signal.aborted; }
@@ -185,6 +198,20 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
 
   async sync(): Promise<void> {
     await this.perform("manual", (signal, onProgress) => this.runner.run("manual", signal, onProgress));
+  }
+
+  /** Alles neu prüfen: ein Name, der erst nach einem Lauf in die Tabelle kam, steht sonst weiter im Klartext in unveränderten Dateien. Ohne bereiten Pseudonymizer bleiben die Vermerke stehen. */
+  async recheck(): Promise<void> {
+    if (this.running || this.confirming) {
+      new Notice(t("notice.alreadyRunning"));
+      return;
+    }
+    if (!createProtector(this.app, this.plugin.manifest.id).ready()) {
+      new Notice(t("notice.pseudonymizerNotReady"));
+      return;
+    }
+    this.device.forgetChecks();
+    await this.sync();
   }
 
   /** Führt den wartenden Plan nach ausdrücklicher Bestätigung aus. Überschrieben wird nur, was der Plan als überschreibbar
@@ -223,6 +250,15 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   /* ── Host des Einstellungs-Tabs ─────────────────────────── */
 
   /** Schreibt `data.json` nur, wenn sich der Inhalt geändert hat. */
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start; abhängige Zustände und der Einstellungs-Tab ziehen nach. */
+  reloadSettings(data: Record<string, unknown>): void {
+    // Neues Objekt, wie bei `updateSettings`: ein laufender Lauf behält den Stand, mit dem er begann.
+    this.settings = loadSettings(data);
+    this.savedJson = JSON.stringify(this.settings);
+    this.notify();
+    this.settingTab?.update();
+  }
+
   async saveSettings(): Promise<void> {
     const json = JSON.stringify(this.settings);
     if (json === this.savedJson) return;
@@ -238,8 +274,8 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     await this.saveSettings();
   }
 
-  setRoot(raw: string): RootCheck {
-    const check = validateRoot(raw);
+  setRoot(raw: string): MirrorRootCheck {
+    const check = validateMirrorRoot(raw);
     if (!check.ok) return check;
     this.device.setRoot(check.root);
     this.root = check.root;
@@ -261,7 +297,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     }
     const controller = new AbortController();
     this.abort = controller;
-    this.runSource = createSourcePort(this.root);
+    this.runSource = createFolderReadPort(this.root);
     this.running = true;
     this.progress = null;
     this.notify();
@@ -283,6 +319,10 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   }
 
   private async settleOutcome(outcome: RunOutcome, mode: "manual" | "startup"): Promise<void> {
+    // Auch beim Entladen (der Abbruch kommt dann von `unload`): der Stand auf dem Gerät soll den Abbruch tragen.
+    if (outcome.kind === "done" && outcome.aborted) {
+      await this.reloadLast();
+    }
     if (this.unloaded) return;
     const manual = mode === "manual";
     switch (outcome.kind) {

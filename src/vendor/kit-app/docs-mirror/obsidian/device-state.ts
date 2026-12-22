@@ -1,9 +1,9 @@
-// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/obsidian/device-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/obsidian/device-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import type { DeviceState, Manifest, RunInfo } from "../core/types";
+import { parseMirrorManifest } from "../../../kit/mirror-manifest";
+import { parseMirrorRunInfo } from "../../../kit/mirror-run";
 import type { App } from "obsidian";
-import { parseManifest, type Manifest } from "../core/manifest";
-import { parseRunInfo, type RunInfo } from "../core/run-info";
-import { createDeviceStore, type DeviceWriteResult } from "../../../kit-obsidian/device-store";
-import type { DeviceState } from "../core/runner";
+import { createDeviceStore, deviceJson, type DeviceWriteResult } from "../../../kit-obsidian/device-store";
 
 /** Ab dieser serialisierten Größe meldet der Zustand ein zu großes Manifest (localStorage ist klein). */
 export const MANIFEST_WARN_BYTES = 2 * 1024 * 1024;
@@ -18,25 +18,14 @@ export interface DeviceStateOptions {
  *  Lesen fängt Würfe (Kit). `save` wirft bewusst bei einem Schreibfehler (Speicher voll) oder einem Wert, den Obsidian nicht behielt: der Runner meldet ihn
  *  als Fehler (`trySave`); das ist der benannte Unterschied als Ergebniswert (`if (!r.ok) throw`), kein zweiter Baustein. Ein leerer Text wird als „nichts“
  *  gespeichert, denn Obsidian verwirft `""` ohnehin. */
-export function createDeviceState(app: App, pluginId: string, opts: DeviceStateOptions = {}): DeviceState & { setRoot(root: string): void; manifestSize(): number } {
+export function createDeviceState(app: App, pluginId: string, opts: DeviceStateOptions = {}): DeviceState & { setRoot(root: string): void; manifestSize(): number; forgetChecks(): void } {
   const store = createDeviceStore(app, pluginId, { separator: ":" });
   const text = (v: string | null): string | null => (v === "" ? null : v);
-  const json = (v: unknown): string | null => (v === null ? null : JSON.stringify(v));
-  const parseJson = (raw: unknown): unknown => {
-    if (typeof raw !== "string") return undefined;
-    try { return JSON.parse(raw) as unknown; } catch { return undefined; }
-  };
   const root = store.value<string>("root", { fallback: "", parse: (v) => (typeof v === "string" ? v : undefined), store: text });
-  const manifest = store.value<Manifest | null>("manifest", {
-    fallback: null,
-    parse: (raw) => {
-      const v = parseJson(raw);
-      return typeof v === "object" && v !== null && !Array.isArray(v) ? parseManifest(v).manifest : undefined;
-    },
-    store: json,
-  });
+  const manifest = store.value("manifest", deviceJson<Manifest | null>(null, (v) =>
+    typeof v === "object" && v !== null && !Array.isArray(v) ? parseMirrorManifest(v).manifest : undefined));
   const fingerprint = store.value<string | null>("fingerprint", { fallback: null, parse: (v) => (typeof v === "string" ? v : undefined), store: text });
-  const last = store.value<RunInfo | null>("last", { fallback: null, parse: (raw) => parseRunInfo(parseJson(raw)) ?? undefined, store: json });
+  const last = store.value("last", deviceJson<RunInfo | null>(null, (v) => parseMirrorRunInfo(v) ?? undefined));
   const must = (r: DeviceWriteResult): void => { if (!r.ok) throw new Error(r.message); };
 
   return {
@@ -45,6 +34,12 @@ export function createDeviceState(app: App, pluginId: string, opts: DeviceStateO
     },
     manifestSize() {
       return Object.keys(manifest.get() ?? {}).length;
+    },
+    forgetChecks() {
+      // Ohne Prüfvermerk prüft der nächste Lauf jede Datei erneut: die Tabelle des Pseudonymizers kennt inzwischen mehr Namen.
+      const entries = manifest.get();
+      if (entries === null) return;
+      must(manifest.set(Object.fromEntries(Object.entries(entries).map(([path, { checked: _checked, ...rest }]) => [path, rest]))));
     },
     load() {
       return Promise.resolve({ root: root.get(), manifest: manifest.get(), fingerprint: fingerprint.get(), last: last.get() });

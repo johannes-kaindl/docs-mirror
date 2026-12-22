@@ -1,12 +1,13 @@
-// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungen von Docs Mirror. Die Seite baut die Kit-Übersicht (`settings-overview`) aus zwei Fachbereichen: „Quelle“ (was gespiegelt wird) und „Lauf“ (wann ein Lauf startet und wann er vorher fragt).
 // Zehn Zeilen: eine Seite mit Abschnitten, keine Unterseiten. K1: Ordnermuster, ausgeschlossene Namen und Dateitypen sind Kit-Zeilenlisten (ein Eintrag je Zeile, Hinweis je Zeile); K5: die Größen und die
 // Schwelle sind native Zahlenfelder mit Grenzen und Vorgabe (außerhalb der Grenzen speichert Obsidian nichts, das Feld behält die Eingabe). Nur die Wurzel bleibt ein eigenes Feld (Pfad außerhalb des Vaults,
 // Rückmeldung je Grund).
+import { type MirrorRootCheck } from "../../../kit/mirror-run";
 import { PluginSettingTab, type App, type Plugin, type Setting, type SettingDefinitionItem } from "obsidian";
 import { t, type StringKey } from "../strings";
 import { getLang } from "../../../kit/i18n";
-import { DEFAULT_SETTINGS, MB, type DocsMirrorSettings, type RootCheck } from "../core/settings";
+import { DEFAULT_SETTINGS, MB, type DocsMirrorSettings } from "../core/settings";
 import { splitList } from "../../../kit/split-list";
 import { parsePatterns } from "../../../kit/ignore";
 import { lineListSettingDefinition } from "../../../kit-obsidian/line-list-setting";
@@ -26,7 +27,7 @@ export interface SettingsHost {
   root: string;
   updateSettings(patch: Partial<DocsMirrorSettings>): Promise<void>;
   /** Prüft und speichert die Wurzel (nur gerätelokal); ändert nichts, wenn sie nicht gültig ist. */
-  setRoot(raw: string): RootCheck;
+  setRoot(raw: string): MirrorRootCheck;
 }
 
 type Note = { text: string; kind: "error" | "warning" | "hint" } | null;

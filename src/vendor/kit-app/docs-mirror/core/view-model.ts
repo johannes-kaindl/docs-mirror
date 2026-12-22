@@ -1,12 +1,10 @@
-// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import type { ConfirmReason, HeldFile, HeldPlace, HoldReason, Plan, PlanClass, PlanItem, RunInfo, RunStatus } from "./types";
+import { MIRROR_PRIVACY_COUNT_KEYS } from "../../../kit/mirror-run";
+import type { MirrorRunCounts } from "../../../kit/mirror-apply";
 import { formatBytes } from "../../../kit/format-bytes";
 import { getLang } from "../../../kit/i18n";
 import { t, tn, type StringKey } from "../strings";
-import type { ConfirmReason } from "./guards";
-import type { HeldFile } from "./apply";
-import type { Plan, PlanClass, PlanItem } from "./plan";
-import type { HeldPlace, HoldReason } from "./protect";
-import { PRIVACY_COUNT_KEYS, type RunCounts, type RunInfo, type RunStatus } from "./run-info";
 
 /** Mehr Pfade zeigt eine Gruppe nie: eine Gruppe mit tausenden Pfaden friert die Ansicht sonst ein. */
 export const MAX_PATHS_PER_GROUP = 200;
@@ -52,8 +50,8 @@ export interface ViewModel {
   /** Die Karte des letzten Laufs ist nur sichtbar, solange kein Lauf läuft: sonst zeigte sie den vorigen Lauf neben dem laufenden. */
   showResult: boolean;
   lastError: string | null;
-  counters: RunCounts | null;
-  counterRows: { key: keyof RunCounts; label: string; value: number }[];
+  counters: MirrorRunCounts | null;
+  counterRows: { key: keyof MirrorRunCounts; label: string; value: number }[];
   hasPlan: boolean;
   groups: ViewGroup[];
   unchanged: number;
@@ -91,14 +89,15 @@ const STATUS_LOOK: Record<RunStatus, { phase: ViewStatusPhase; key: StringKey }>
   unreachable: { phase: "error", key: "status.unreachable" },
   error: { phase: "error", key: "status.error" },
   current: { phase: "ok", key: "status.current" },
+  aborted: { phase: "warning", key: "status.aborted" },
 };
 
 /** Reihenfolge der Gruppen in der Vorschau; `unchanged` steht als Zahl, nicht als Gruppe. */
 export const GROUP_ORDER: readonly PlanClass[] = ["new", "changed", "delete", "vault-modified", "conflict", "vault-only"];
 const OPEN: ReadonlySet<PlanClass> = new Set<PlanClass>(["delete", "vault-modified"]);
 /** Nur diese Schlüssel kann der Runner als Fehlertext eines Laufs speichern; alles andere (Altdaten, defekter Speicher) wird generisch. */
-const KNOWN_ERRORS: ReadonlySet<string> = new Set(["status.unreachable", "notice.blocked.empty", "notice.failed", "notice.partial", "notice.pseudonymizerStopped"]);
-const COUNTER_KEYS: (keyof RunCounts)[] = ["created", "updated", "unchanged", "deleted", "overwritten", "skipped", "errors"];
+const KNOWN_ERRORS: ReadonlySet<string> = new Set(["status.unreachable", "notice.blocked.empty", "notice.failed", "notice.partial", "notice.pseudonymizerStopped", "notice.aborted"]);
+const COUNTER_KEYS: (keyof MirrorRunCounts)[] = ["created", "updated", "unchanged", "deleted", "overwritten", "skipped", "errors"];
 
 const GROUP_HINT: Partial<Record<PlanClass, StringKey>> = {
   "vault-modified": "plan.hint.vault-modified",
@@ -251,7 +250,7 @@ export function buildViewModel(input: ViewModelInput, fmt: { time(ms: number): s
     lastError: last !== null && !last.ok && last.error !== undefined ? t(KNOWN_ERRORS.has(last.error) ? (last.error as StringKey) : "notice.failed") : null,
     counters: last === null ? null : last.counts,
     // Die Zähler des Pseudonymisierens erscheinen nur, wenn sie etwas zählen: wer es nicht nutzt, sieht die Karte wie bisher.
-    counterRows: last === null ? [] : [...COUNTER_KEYS, ...PRIVACY_COUNT_KEYS.filter((k) => (last.counts[k] ?? 0) > 0)].map((key) => ({ key, label: t(`count.${key}`), value: last.counts[key] ?? 0 })),
+    counterRows: last === null ? [] : [...COUNTER_KEYS, ...MIRROR_PRIVACY_COUNT_KEYS.filter((k) => (last.counts[k] ?? 0) > 0)].map((key) => ({ key, label: t(`count.${key}`), value: last.counts[key] ?? 0 })),
     held: input.plan === null && input.status !== "running" ? heldGroups(input.held ?? []) : [],
     heldNotes: input.plan === null && input.status !== "running" ? staleNotes(input.held ?? []) : [],
     hasPlan: input.plan !== null,

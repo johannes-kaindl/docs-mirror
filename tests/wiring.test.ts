@@ -15,12 +15,12 @@ describe("DocsMirrorPlugin (Verdrahtung)", () => {
     const plugin = new DocsMirrorPlugin(app as never, { id: "docs-mirror", name: "Docs Mirror", version: "0.0.0" } as never);
     await plugin.onload();
     const seen = plugin as unknown as Registered;
-    expect(seen.commands.map((c) => c.id)).toEqual(["open", "sync-now", "show-plan"]);
+    expect(seen.commands.map((c) => c.id)).toEqual(["open", "sync-now", "show-plan", "recheck"]);
     expect(Object.keys(seen.views)).toEqual(["docs-mirror-view"]);
     expect(seen.settingTabs).toHaveLength(1);
     expect(plugin.controller.settings.syncOnStart).toBe(false);
     expect(plugin.controller.cli.defects).toEqual([]);
-    expect(plugin.controller.cli.commands).toEqual(["docs-mirror:status", "docs-mirror:plan", "docs-mirror:cancel"]);
+    expect(plugin.controller.cli.commands).toEqual(["docs-mirror:status", "docs-mirror:sync", "docs-mirror:plan", "docs-mirror:cancel"]);
     seen.registered.forEach((cb) => cb());
   });
 

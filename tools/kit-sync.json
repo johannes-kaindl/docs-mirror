@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.151.0"
+      "ref": "0.161.0"
     },
     "code-kit": {
-      "ref": "0.124.0"
+      "ref": "0.131.0"
     }
   },
   "targets": [
@@ -42,7 +42,20 @@
         "placeholder",
         "rotation",
         "run-manifest",
-        "crop"
+        "crop",
+        "filename-template",
+        "frontmatter-field",
+        "list-summary",
+        "mirror-apply",
+        "mirror-manifest",
+        "mirror-plan",
+        "mirror-run",
+        "mirror-scan",
+        "mirror-vault",
+        "path-location",
+        "string-list",
+        "timeout",
+        "validate-input"
       ]
     },
     {
@@ -81,7 +94,12 @@
         "pseudonymizer-batch",
         "pseudonymizer-call",
         "pseudonymizer-call-strings",
-        "write-ports"
+        "write-ports",
+        "desktop-require",
+        "external-settings",
+        "folder-read-port",
+        "plugin-dir",
+        "shared-settings"
       ],
       "rewrite": [
         [
@@ -118,7 +136,13 @@
         "tasknotes-source",
         "vault-crews-source",
         "vault-path",
-        "vault-write-guard"
+        "vault-write-guard",
+        "held-places",
+        "output-target",
+        "pseudonymize-mode",
+        "shared-settings",
+        "tasknotes-provider",
+        "tool-provider"
       ],
       "rewrite": [
         [
@@ -163,17 +187,8 @@
       "from": "src/apps/docs-mirror/core",
       "modules": [
         "settings",
-        "fingerprint",
-        "guards",
-        "manifest",
-        "run-info",
-        "vault-location",
-        "scan",
-        "plan",
-        "apply",
-        "runner",
         "view-model",
-        "protect"
+        "types"
       ],
       "rewrite": [
         [
@@ -201,9 +216,7 @@
         "controller",
         "device-state",
         "plan-view",
-        "real-paths",
         "settings-tab",
-        "source-fs",
         "vault-io",
         "view",
         "protect"

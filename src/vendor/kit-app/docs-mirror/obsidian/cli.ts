@@ -1,13 +1,13 @@
-// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Docs Mirror am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Plan,
- *  Zustand und Abbruch sind dieselben Funktionen des Controllers, die Seitenleiste und ihr Knopf rufen. Die Texte sind Englisch und laufen nicht über die
- *  Sprachtexte des Plugins. Einen Lauf (`sync`) gibt es hier nicht: Er scannt eine beliebig große Quelle, seine Dauer ist nicht gemessen, und der Runner
- *  hat keinen Einstieg, der nur plant und nichts speichert. Das Anwenden eines wartenden Plans bleibt in der Seitenleiste. */
+ *  Zustand, Lauf und Abbruch sind dieselben Funktionen des Controllers, die Seitenleiste und ihre Knöpfe rufen. Die Texte sind Englisch und laufen nicht über die
+ *  Sprachtexte des Plugins. `sync` startet den Lauf und antwortet sofort (`started`, der Vertrag der Läufe, die einen Aufruf überdauern: der Scan einer beliebig
+ *  großen Quelle hat keine gemessene Dauer); ein Lauf, der eine Bestätigung braucht, schreibt nichts und lässt den Plan warten. Das Anwenden eines wartenden Plans
+ *  bleibt in der Seitenleiste. */
+import { ABORTED_ERROR, type ConfirmReason, type PlanClass, type PlanItem, type RunInfo } from "../core/types";
 import type { Plugin } from "obsidian";
 import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
-import { cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
-import type { ConfirmReason } from "../core/guards";
-import type { PlanClass, PlanItem } from "../core/plan";
+import { CliActionError, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
 import { GROUP_ORDER, isOverwritable } from "../core/view-model";
 import type { DocsMirrorController } from "./controller";
 
@@ -98,8 +98,41 @@ function cancel(host: DocsMirrorController, apply: boolean): CliOutcome {
   };
 }
 
+const syncRefusal = (host: DocsMirrorController): CliActionError | null => {
+  if (host.isRunning() || host.isConfirming()) return new CliActionError("refused", "a sync run is already under way or waits for your confirmation", "Read its state with the status command, or stop it with cancel.");
+  if (!host.isConfigured()) return new CliActionError("refused", "this device has no source folder yet", "Set the source folder in the settings of the plugin.");
+  return null;
+};
+
+function sync(host: DocsMirrorController, apply: boolean): CliOutcome {
+  const refusal = syncRefusal(host);
+  if (refusal !== null) throw refusal;
+  if (apply) host.syncNow();
+  return {
+    summary: `${apply ? "Started" : "Would start"} a sync run: it scans the source folder, compares it with the vault and writes the difference. `
+      + "A run that needs a confirmation (first run, many deletions, changed settings, conflicts, total size) writes nothing and leaves the plan waiting.",
+    effect: "started",
+    details: ["Follow it with the status command (running, plan_waiting, last_sync); read a waiting plan with plan; run it in the sidebar of the plugin."],
+    data: {},
+  };
+}
+
 export function docsMirrorCliActions(host: DocsMirrorController): CliAction[] {
   return [
+    {
+      name: "sync",
+      description: "Start a sync run like the Sync now button: scan the source folder, compare it with the vault, write what is new or changed and delete what the plugin mirrored earlier and the source no longer has. "
+        + "Answers as soon as the run has started; the status command shows running, plan_waiting and last_sync. A run that needs a confirmation writes nothing: the plan waits, read it with plan and run it in the sidebar of the plugin. "
+        + "Refused while a run is under way and on a device without a source folder. Needs the switch delete, because the run can delete mirrored copies the source no longer has.",
+      writes: true,
+      dryRun: true,
+      stateOnly: true,
+      confirm: "delete",
+      writesTo: { description: "The vault itself: the mirrored folders below its root; only files the plugin wrote earlier are ever deleted.", state: "mirror_target" },
+      runs: { state: "running", cancel: "cancel", last: "last_sync" },
+      preview: () => sync(host, false),
+      run: () => sync(host, true),
+    },
     {
       name: "plan",
       description: "Read the sync plan that waits for confirmation, as the run that stopped computed it: the reasons and, per group, the paths relative to the source folder. Only reads; running the plan stays in the sidebar of the plugin.",
@@ -119,6 +152,14 @@ export function docsMirrorCliActions(host: DocsMirrorController): CliAction[] {
   ];
 }
 
+/** Wie der letzte Lauf endete, in den Worten des Vertrags (`CLI_RUN_OUTCOMES`). */
+function lastSync(last: RunInfo | null): "ok" | "incomplete" | "failed" | "cancelled" | "never" {
+  if (last === null) return "never";
+  if (last.ok) return "ok";
+  if (last.error === ABORTED_ERROR) return "cancelled";
+  return last.error === "notice.partial" || last.error === "notice.pseudonymizerStopped" ? "incomplete" : "failed";
+}
+
 /** Was der Statusbefehl zeigt: Zustand, Zähler und ausgewählte Einstellungen. Der Quellordner selbst bleibt ungenannt. */
 export function docsMirrorCliState(host: DocsMirrorController): Record<string, unknown> {
   const s = host.settings;
@@ -126,6 +167,8 @@ export function docsMirrorCliState(host: DocsMirrorController): Record<string, u
   const pending = host.waitingPlan();
   return {
     state: host.status(),
+    mirror_target: "vault",
+    last_sync: lastSync(last),
     configured: host.isConfigured(),
     running: host.isRunning(),
     plan_waiting: pending !== null,

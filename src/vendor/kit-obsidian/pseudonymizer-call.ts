@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/obsidian/pseudonymizer-call.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/obsidian/pseudonymizer-call.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Verbraucher-Aufruf der Pseudonymisierungs-API (Welle 36, kp1b, Teil B; Bestellung 14 der Design-Linie pseudonymizer, Spec 2026-11-18 § 8.7).
 //
 // Wer Text hinausgibt oder schreibt (mailstone, koda-agent, ein Export), ruft `pseudonymizeFor` vor dem Schreiben und `restoreFor` vor dem Anzeigen oder Senden. Beide kapseln den Schalter
@@ -27,6 +27,9 @@
 // - **`message` ist Anzeige und folgt der Sprache (Standard Englisch, `opts.strings.lang: "de"` für Deutsch; `pseudonymizer-call-strings.ts`, Welle 36, kp1c).** Tragend sind `kind`, `reason` und `unknown`; die `message` einer
 //   Antwort der Plugin-API reicht der Aufruf unverändert durch.
 //
+// **Wer zurückgesetzten Text anzeigt, hält ihn aus Obsidians Fenster-Abzug** (`obsidian/snapshot-private`): Obsidian kopiert das sichtbare Fenster unverschlüsselt auf die Platte, aber weder Shadow Roots noch
+// den Wert eines `textarea`. Attribute kopiert es, Klartext also nie in `title`, `aria-label`, `data-*`.
+//
 // Der Aufruf liest die Plugin-API frisch je Aufruf (`readPseudonymizerApi`), er merkt sich nichts.
 
 import type { App } from "obsidian";
@@ -36,10 +39,9 @@ import type { ApiError, PseudonymizerApi, TransformRequest, TransformResult } fr
 import { readPseudonymizerApi } from "./capability-apis";
 import { resolvePseudonymizerCallStrings, type PseudonymizerCallStringsOverride } from "./pseudonymizer-call-strings";
 
-/** Der Schalter des Verbrauchers: Aus, Wenn verfügbar, Verlangt. */
-export type PseudonymizeMode = "off" | "if-available" | "required";
-/** Die Stellungen des Schalters in Anzeigereihenfolge (Auswahlliste, Prüfung gespeicherter Werte). */
-export const PSEUDONYMIZE_MODES: readonly PseudonymizeMode[] = ["off", "if-available", "required"];
+import { PSEUDONYMIZE_MODES, type PseudonymizeMode } from "../kit/pseudonymize-mode";
+// Der Schalter (Aus, Wenn verfügbar, Verlangt) steht rein in `pure/pseudonymize-mode.ts`, damit auch `core/` ihn prüfen kann; hier bleibt der Weg für bestehende Importe.
+export { PSEUDONYMIZE_MODES, type PseudonymizeMode };
 
 export type PseudonymizeOutcome =
   | { kind: "pseudonymized"; result: TransformResult }

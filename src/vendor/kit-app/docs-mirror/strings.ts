@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Docs Mirror (UI-STANDARD §10): EN kanonisch, DE vollständig (der Typ erzwingt die Schlüsselmenge, `tests/apps/docs-mirror/strings.test.ts` die Platzhalter).
  *  Platzhalter sind positional ({0}, {1}, …), wie im Kit-`t`. Zählformen: `<base>.one` bei genau 1, sonst `<base>.many`; `tn` wählt die Form. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`). */
-import { t as kitT } from "../../kit/i18n";
+import { typedI18n } from "../../kit/i18n";
 
 export const DOCS_MIRROR_STRINGS_EN = {
   "status.not-configured": "Not set up",
@@ -11,6 +11,7 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "status.unreachable": "Source unreachable",
   "status.error": "Error",
   "status.current": "Up to date",
+  "status.aborted": "Cancelled, the next sync catches up",
   "status.stale.one": "Up to date, {0} unchecked file still in the vault",
   "status.stale.many": "Up to date, {0} unchecked files still in the vault",
 
@@ -143,7 +144,7 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "settings.syncOnStart": "Sync when the vault starts",
   "settings.syncOnStartDesc": "Run a sync after the vault has loaded. A run that needs confirmation waits in the sidebar and opens no dialog.",
   "settings.pseudonymize": "Pseudonymize",
-  "settings.pseudonymizeDesc": "Replaces personal data in Markdown files with placeholders, using the pseudonymizer plugin in this vault. A file with a finding that is not yet decided there is held back. Nothing is replaced in code, comments, links, URLs, tags and property names. If available: plain text while the plugin is not ready, and known names in those places stay. Required: only checked Markdown files are written, and a file with a known name or an open finding in one of those places is not written. An unknown name that no rule detects cannot be found.",
+  "settings.pseudonymizeDesc": "Replaces personal data in Markdown files with placeholders (pseudonymizer plugin in this vault). If available: plain text while it is not ready. Required: only checked files are written. Nothing in code, comments, links, URLs, tags or property names is replaced; a name that no rule detects cannot be found.",
   "settings.pseudonymizeOff": "Off",
   "settings.pseudonymizeIfAvailable": "If available",
   "settings.pseudonymizeRequired": "Required",
@@ -158,6 +159,7 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "command.open": "Open sync sidebar",
   "command.syncNow": "Sync docs now",
   "command.showPlan": "Show sync plan",
+  "command.recheck": "Check mirrored files again",
 
   "notice.blocked.unreachable": "Sync blocked: the source is unreachable. Nothing was deleted.",
   "notice.blocked.empty": "Sync blocked: the source is empty. Nothing was deleted.",
@@ -172,7 +174,9 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "notice.done": "Sync finished: {0} changed, {1} deleted.",
   "notice.failed": "Sync failed. Nothing was deleted by the failed step.",
   "notice.partial": "Sync finished with errors: some files were skipped.",
+  "notice.aborted": "The last sync was cancelled while writing; files not yet written follow on the next sync.",
   "notice.pseudonymizerStopped": "Sync stopped: the pseudonymizer is not available. Nothing unchecked was written.",
+  "notice.pseudonymizerNotReady": "The pseudonymizer is not ready. Nothing was checked again.",
   "notice.held.one": "{0} file was not written: it waits for review or cannot be checked.",
   "notice.held.many": "{0} files were not written: they wait for review or cannot be checked.",
   "notice.stale.one": "{0} unchecked file from an earlier run is still in the vault.",
@@ -189,6 +193,7 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "status.unreachable": "Quelle nicht erreichbar",
   "status.error": "Fehler",
   "status.current": "Aktuell",
+  "status.aborted": "Abgebrochen, der nächste Lauf holt nach",
   "status.stale.one": "Aktuell, {0} ungeprüfte Datei liegt noch im Vault",
   "status.stale.many": "Aktuell, {0} ungeprüfte Dateien liegen noch im Vault",
 
@@ -321,7 +326,7 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "settings.syncOnStart": "Beim Vault-Start synchronisieren",
   "settings.syncOnStartDesc": "Nach dem Laden des Vaults einen Lauf starten. Ein Lauf, der eine Bestätigung braucht, wartet in der Seitenleiste und öffnet kein Fenster.",
   "settings.pseudonymize": "Pseudonymisieren",
-  "settings.pseudonymizeDesc": "Ersetzt personenbezogene Daten in Markdown-Dateien durch Platzhalter, mit dem Plugin pseudonymizer in diesem Vault. Eine Datei mit einem dort noch nicht entschiedenen Fund wird zurückgehalten. In Code, Kommentaren, Links, URLs, Tags und Eigenschaftsnamen wird nichts ersetzt. Wenn verfügbar: Klartext, solange das Plugin nicht bereit ist, und bekannte Namen an diesen Stellen bleiben stehen. Verlangt: Geschrieben werden nur geprüfte Markdown-Dateien, und eine Datei mit einem bekannten Namen oder offenen Fund an einer dieser Stellen wird nicht geschrieben. Einen unbekannten Namen, den keine Regel erkennt, kann niemand finden.",
+  "settings.pseudonymizeDesc": "Ersetzt personenbezogene Daten in Markdown-Dateien durch Platzhalter (Plugin pseudonymizer in diesem Vault). Wenn verfügbar: Klartext, solange es nicht bereit ist. Verlangt: nur geprüfte Dateien. In Code, Kommentaren, Links, URLs, Tags und Eigenschaftsnamen wird nichts ersetzt; einen Namen, den keine Regel erkennt, kann niemand finden.",
   "settings.pseudonymizeOff": "Aus",
   "settings.pseudonymizeIfAvailable": "Wenn verfügbar",
   "settings.pseudonymizeRequired": "Verlangt",
@@ -336,6 +341,7 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "command.open": "Sync-Seitenleiste öffnen",
   "command.syncNow": "Docs jetzt synchronisieren",
   "command.showPlan": "Sync-Plan anzeigen",
+  "command.recheck": "Gespiegelte Dateien erneut prüfen",
 
   "notice.blocked.unreachable": "Lauf blockiert: Quelle nicht erreichbar. Es wurde nichts gelöscht.",
   "notice.blocked.empty": "Lauf blockiert: Quelle ist leer. Es wurde nichts gelöscht.",
@@ -350,7 +356,9 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "notice.done": "Lauf fertig: {0} geändert, {1} gelöscht.",
   "notice.failed": "Lauf fehlgeschlagen. Der fehlgeschlagene Schritt hat nichts gelöscht.",
   "notice.partial": "Lauf mit Fehlern beendet: Einige Dateien wurden übersprungen.",
+  "notice.aborted": "Der letzte Lauf wurde beim Schreiben abgebrochen; noch nicht geschriebene Dateien folgen beim nächsten Lauf.",
   "notice.pseudonymizerStopped": "Lauf angehalten: Der Pseudonymizer ist nicht verfügbar. Es wurde nichts Ungeprüftes geschrieben.",
+  "notice.pseudonymizerNotReady": "Der Pseudonymizer ist nicht bereit. Nichts wurde erneut geprüft.",
   "notice.held.one": "{0} Datei wurde nicht geschrieben: Sie wartet auf Prüfung oder ist nicht prüfbar.",
   "notice.held.many": "{0} Dateien wurden nicht geschrieben: Sie warten auf Prüfung oder sind nicht prüfbar.",
   "notice.stale.one": "{0} ungeprüfte Datei aus einem früheren Lauf liegt noch im Vault.",
@@ -360,15 +368,5 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
 /** Beide Sprachen für `initPluginLanguage({ strings })`. */
 export const DOCS_MIRROR_STRINGS = { en: DOCS_MIRROR_STRINGS_EN, de: DOCS_MIRROR_STRINGS_DE };
 
-/** Basis-Schlüssel aller Zählformen (ohne `.one`/`.many`). */
-export type PluralKey = StringKey extends infer K ? (K extends `${infer B}.one` ? B : never) : never;
-
-/** Typisierter Zugang zum Kit-`t`: der Schlüssel muss in `STRINGS` stehen; `{0}`, `{1}` … kommen aus `args`. */
-export function t(key: StringKey, ...args: (string | number)[]): string {
-  return kitT(key, ...args);
-}
-
-/** Zählform: `<base>.one` bei genau 1, sonst `<base>.many`; `{0}` ist immer die Zahl, weitere Platzhalter folgen aus `args`. */
-export function tn(base: PluralKey, n: number, ...args: (string | number)[]): string {
-  return kitT(n === 1 ? `${base}.one` : `${base}.many`, n, ...args);
-}
+/** `t` und die Zählform `tn` (`<base>.one` bei genau 1, sonst `<base>.many`) über die Schlüssel dieser Tabelle. */
+export const { t, tn } = typedI18n<StringKey>();

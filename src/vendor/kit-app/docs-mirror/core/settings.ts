@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.151.0, src/apps/docs-mirror/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/docs-mirror/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { check, oneOf, validateSettings, type FieldCheck } from "../../../kit/settings_schema";
-import { PSEUDONYMIZE_MODES, type PseudonymizeMode } from "../../../kit-obsidian/pseudonymizer-call";
+import { PSEUDONYMIZE_MODES, type PseudonymizeMode } from "../../../kit/pseudonymize-mode";
 
 export interface DocsMirrorSettings {
   /** Glob-Muster relativ zur Wurzel, die Quellordner bestimmen (z. B. `**\/docs`). */
@@ -72,18 +72,4 @@ export function loadSettings(raw: unknown): DocsMirrorSettings {
     deleteThresholdPercent: inRange(0, 100),
     pseudonymize: oneOf<PseudonymizeMode>(PSEUDONYMIZE_MODES),
   });
-}
-
-export type RootCheck = { ok: true; root: string } | { ok: false; problem: "empty" | "relative" | "tilde" };
-
-/** Rein, ohne `fs`: trimmt, lehnt leer, `~` und relative Pfade ab, entfernt Trennzeichen am Ende. */
-export function validateRoot(raw: string): RootCheck {
-  const text = raw.trim();
-  if (text === "") return { ok: false, problem: "empty" };
-  if (text.startsWith("~")) return { ok: false, problem: "tilde" };
-  const drive = /^[A-Za-z]:[\\/]/.test(text);
-  if (!text.startsWith("/") && !drive) return { ok: false, problem: "relative" };
-  const stripped = text.replace(/[\\/]+$/, "");
-  const root = stripped === "" ? "/" : /^[A-Za-z]:$/.test(stripped) ? text.slice(0, 3) : stripped;
-  return { ok: true, root };
 }

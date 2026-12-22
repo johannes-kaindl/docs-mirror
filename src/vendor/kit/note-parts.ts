@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/pure/note-parts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/pure/note-parts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Eine Notiz in die Teile für `transform` zerlegen und das Ergebnis zu EINEM neuen Gesamttext zusammensetzen (Bauplan Aufgabe 15; Spec 8.9 „Diese Notiz pseudonymisieren“).
 // Rein: kein `obsidian`-Import, kein Schreiben. Das Schreiben (ein `swapNote`) macht der Aufrufer (App `pseudonymizer`: `obsidian/note-actions.ts`).
 //
@@ -18,8 +18,9 @@
 import { isRecord } from "./is-record";
 import { locateFrontmatter, parseFrontmatter, type FmValue } from "./frontmatter";
 import { patchFrontmatter } from "./frontmatter-patch";
-import type { TransformPart } from "./pseudonymizer-source";
+import type { TransformPart, TransformRequest } from "./pseudonymizer-source";
 import { escapeRegExp } from "./regexp-escape";
+import { baseName } from "./rel-path";
 
 const BOM = "﻿";
 
@@ -193,4 +194,13 @@ export function frontmatterCovered(split: NoteSplit, reader: (yaml: string) => u
     return !isText(value) || sent.get(JSON.stringify([key, index])) === value;
   };
   return Object.entries(parsed).every(([key, value]) => (Array.isArray(value) ? value.every((item, i) => covered(item, key, i)) : covered(value, key, null)));
+}
+
+/** Die Id des Teils mit dem Dateinamen; die Ids aus `splitNote` sind `text` und `p…`. */
+export const NOTE_NAME_PART_ID = "name";
+
+/** Die unbeaufsichtigte `transform`-Anfrage zu einer Notiz: Text, Text-Eigenschaften und Dateiname. Der Pfad ist der Dokument-Schlüssel; `caller` ist die Plugin-ID des Aufrufers. */
+export function noteTransformRequest(caller: string, path: string, split: NoteSplit): TransformRequest {
+  const name: TransformPart = { id: NOTE_NAME_PART_ID, kind: "filename", value: baseName(path) };
+  return { caller, documentKey: path, interactive: false, title: baseName(path), parts: [...split.parts, name] };
 }
