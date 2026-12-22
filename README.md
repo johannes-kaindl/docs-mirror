@@ -34,7 +34,7 @@ The plugin is desktop-only because it reads the source folders with Node.js. On 
 
 ## Installation
 
-The plugin is not yet listed in the community plugin store; the store listing is pending.
+**Community plugin list (recommended):** *Settings* → *Community plugins* → *Browse* → search for **"Docs Mirror"** → install and enable.
 
 To install it by hand, download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/johannes-kaindl/docs-mirror/releases/latest), copy them into `<vault>/.obsidian/plugins/docs-mirror/` and enable the plugin in the community plugins settings.
 
@@ -164,7 +164,7 @@ New here? Start with [Getting started](https://github.com/johannes-kaindl/docs-m
 
 ## Status
 
-Released versions and their changes are listed in the [changelog](CHANGELOG.md). The store listing is pending.
+Released versions and their changes are listed in the [changelog](CHANGELOG.md).
 
 ## Contributing
 

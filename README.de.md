@@ -34,7 +34,7 @@ Das Plugin läuft nur auf dem Desktop, weil es die Quellordner mit Node.js liest
 
 ## Installation
 
-Das Plugin steht noch nicht im Community-Plugin-Store; der Store-Eintrag ist in Vorbereitung.
+**Community-Plugin-Liste (empfohlen):** *Einstellungen* → *Community-Plugins* → *Durchsuchen* → nach **„Docs Mirror“** suchen → installieren und aktivieren.
 
 Für eine manuelle Installation lädst du `main.js`, `manifest.json` und `styles.css` aus dem [neuesten Release](https://github.com/johannes-kaindl/docs-mirror/releases/latest) herunter, kopierst sie nach `<Vault>/.obsidian/plugins/docs-mirror/` und aktivierst das Plugin in den Community-Plugins.
 
@@ -164,7 +164,7 @@ Neu hier? Beginne mit [Getting started](https://github.com/johannes-kaindl/docs-
 
 ## Stand
 
-Die veröffentlichten Versionen und ihre Änderungen stehen im [Changelog](CHANGELOG.md) (englisch). Der Store-Eintrag ist in Vorbereitung.
+Die veröffentlichten Versionen und ihre Änderungen stehen im [Changelog](CHANGELOG.md) (englisch).
 
 ## Mitwirken
 

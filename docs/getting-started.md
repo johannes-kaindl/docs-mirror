@@ -8,9 +8,7 @@ Create a new, empty vault for the mirror, separate from your workspace. Do not u
 
 ## 2. Enable the plugin
 
-Copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins/docs-mirror/` (see the installation section of the README).
-
-Then open Settings, go to Community plugins, and enable **Docs Mirror**. (Deutsch: Community-Plugins, Docs Mirror aktivieren.)
+Open Settings, go to Community plugins, choose **Browse**, search for **Docs Mirror**, then install and enable it. (Deutsch: Community-Plugins, Durchsuchen, Docs Mirror installieren und aktivieren.) For a manual install see the installation section of the README.
 
 ## 3. Set the source root
 
