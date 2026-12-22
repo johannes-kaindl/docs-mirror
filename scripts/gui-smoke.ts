@@ -75,6 +75,7 @@ const NOT_MIRRORED = [
   "repo-alpha/src/main.ts",
 ] as const;
 const FOREIGN = "Fremd/fremd.md";
+const PSEUD_REPO = process.env.PSEUDONYMIZER_DIR ?? join(cwd(), "..", "pseudonymizer");
 
 /** Soll-Liste aller Prüfpunkte — der Nenner der Bilanz (CORE-TEST-19). */
 const PUNKTE = [
@@ -126,6 +127,12 @@ const PUNKTE = [
   "Q4 Fremde Datei erscheint nach dem Planen am Ziel einer neuen Datei (B1): Fehler gezählt, fremde Datei unverändert, kein Manifest-Eintrag",
   "Q5 Bestätigungsdialog bei nur im Vault veränderter Datei: Ausführen-Knopf im Warn-Stil",
   "Q6 Einstellungen: Beschreibung der Schwelle nennt „at least“ (EN)",
+  "W1 Abbruch mitten im Schreiben: Seitenleiste „Cancelled“, CLI-Status last_sync=cancelled, nächster Lauf holt nach",
+  "W2 CLI sync ohne Schalter delete wird abgelehnt, mit delete=true startet der Lauf",
+  "PS1 Pseudonymizer nicht eingerichtet, „Wenn verfügbar“: Markdown wird byte-gleich als Klartext geschrieben",
+  "PS2 Pseudonymizer nicht eingerichtet, „Verlangt“: keine neue Markdown-Datei",
+  "PS3 Pseudonymizer bereit, „Verlangt“: ein bekannter Name steht als Platzhalter im Vault, eine Datei ohne Fund byte-gleich",
+  "PS4 Befehl „erneut prüfen“: ein nach dem Lauf bekannt gewordener Name steht danach als Platzhalter, ein normaler Lauf ließ ihn stehen",
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -143,6 +150,8 @@ const unm = (kurz: string, grund: string): void => bilanz.unmeasured(nm(kurz), g
 const q = (s: unknown): string => JSON.stringify(s);
 /** Der Controller der Kit-App (`main.ts` hält ihn); Plugin-Eigenes wie `manifest` und `saveData` liegt unter `.plugin`. */
 const P = `app.plugins.plugins[${q(PLUGIN_ID)}]?.controller`;
+/** Die angemeldeten CLI-Handler von Docs Mirror, frisch gelesen (ein Neuladen ersetzt sie). */
+const CLI_HANDLER = `Object.fromEntries([...app.cli.handlers].filter(([k]) => k.startsWith(${q(PLUGIN_ID)})).map(([k, v]) => [k, v.handler]))`;
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /* ── Setup: Quellen und Vault ──────────────────────────────────────────────────────────────────────────────────────── */
@@ -193,6 +202,12 @@ function setup(args: ReturnType<typeof parseArgs>): void {
   const log = buildVault({ repoRoot: REPO_ROOT, vaultDir, fixtureDir: FIXTURE_VAULT, pluginId: PLUGIN_ID });
   console.log(`Staging-Vault gebaut: ${vaultDir}`);
   for (const l of log) console.log(`  · ${l}`);
+  if (existsSync(join(PSEUD_REPO, "main.js"))) {
+    const ziel = join(vaultDir, ".obsidian/plugins/pseudonymizer");
+    mkdirSync(ziel, { recursive: true });
+    for (const f of ["main.js", "manifest.json", "styles.css"]) cpSync(join(PSEUD_REPO, f), join(ziel, f));
+    console.log(`  · pseudonymizer aus ${PSEUD_REPO} abgelegt (Punkte PS)`);
+  }
   const mutiert = args.value("mutiertes-main");
   if (mutiert) {
     cpSync(mutiert, join(vaultDir, ".obsidian/plugins", PLUGIN_ID, "main.js"));
@@ -1415,7 +1430,188 @@ async function main(): Promise<void> {
       rec("O8", wartet8 && (loeschGruppe?.summary ?? "").endsWith("files to delete") && o8a.reasons.some((r) => /threshold/.test(r)) && dO8 !== null && wieder8 && o8b.reasons.some((r) => /^Settings changed/.test(r)) && JSON.stringify(vorO8) === JSON.stringify(nachO8) && o8b.statusText === "Waiting for confirmation",
         `Plan für solo: ${q(loeschGruppe?.summary)}, Gründe ${q(o8a.reasons)} · Wurzel im Warten auf MAIN gewechselt, „Run plan“ bestätigt (Dialog ${q(dO8?.title)}) → Status ${q(o8b.statusText)}, neue Gründe ${q(o8b.reasons)}, Gruppen ${q(o8b.groups.map((gr) => gr.summary))} · Vault vorher ${vorO8.length} / nachher ${nachO8.length} Dateien, gleich=${JSON.stringify(vorO8) === JSON.stringify(nachO8)}`);
       await bild(cdp, "18-nach-wurzelwechsel");
+
+      /* W1, W2 (W48 b-klein): Abbruch beim Schreiben, CLI sync */
+      console.log("\nW · Abbruch mitten im Schreiben, CLI sync");
+      const cliW = async (name: string, params: Record<string, string>): Promise<string> =>
+        cdp.evaluate<string>(`
+          const reg = ${CLI_HANDLER};
+          const key = Object.keys(reg).find((k) => k === ${q(name)} || k.endsWith(":" + ${q(name)}) || k.endsWith("-" + ${q(name)}));
+          if (!key) return "KEIN HANDLER: " + Object.keys(reg).join(",");
+          return String(await reg[key](${q(params)}));
+        `);
+      const cliStatus = async (): Promise<string> => cdp.evaluate<string>(`
+        const reg = ${CLI_HANDLER};
+        const key = Object.keys(reg).find((k) => k === "docs-mirror" || k.endsWith(":status") || k.endsWith("-status") || !k.includes(":"));
+        return key ? String(await reg[key]({ format: "json" })) : "KEIN STATUS-HANDLER: " + Object.keys(reg).join(",");
+      `);
+      const handler = await cdp.evaluate<string>(`return Object.keys(${CLI_HANDLER}).join(",");`);
+      // 4000 Quelldateien ändern: der nächste Lauf muss viele schreiben
+      for (let i = 0; i < BIG_COUNT; i++) {
+        const f = join(BIG, bigFiles[i]!.replace(/^bigrepo\//, "bigrepo/"));
+        try { writeFileSync(f, `${readFileSync(f, "utf8")}\nw48-abbruch ${i}\n`); } catch { /* Pfad weicht ab */ }
+      }
+      await setzeWurzel(cdp, port, BIG);
+      await klick(cdp, PRIMAER);
+      const wW = await warteStatus(cdp, "Waiting for confirmation", 40000);
+      let abbruchOk = false; let wDetail = `Plan wartet=${wW}`;
+      if (wW) {
+        // Nach einem Wurzelwechsel wird ein veralteter Plan zuerst neu geplant (wie O8): so lange „Run plan“ bestätigen, bis wirklich geschrieben wird.
+        // Das Schreiben von 4000 kleinen Dateien endet in unter einer Sekunde: ein Abbruch per Abfrage kommt zu spät (gemessen 2026-12-17: Lauf war mit 3728 neuen Dateien fertig, `notice.partial`).
+        // Darum wartet ein Zeitgeber im Fenster (2 ms) auf den Fortschritt ab 200 Dateien und bricht dann ab: mitten im Schreiben.
+        await cdp.evaluate<boolean>(`
+          window.__w48cancelAt = 0;
+          const c = ${P};
+          // Der Abbruch hängt am Fortschrittsbericht selbst (synchron im Lauf), nicht an einem Zeitgeber: „Schreiben“ = bekannte Gesamtzahl ohne Phase.
+          const weg = c.onChange(() => { const p = c.progress; if (c.running && p && p.total !== null && p.phase === undefined && p.done >= 1 && !window.__w48cancelAt) { window.__w48cancelAt = p.done; c.cancel(); } });
+          window.__w48restore = () => weg();
+          return true;
+        `);
+        let lief = false;
+        for (let versuch = 0; versuch < 3 && !lief; versuch++) {
+          await klick(cdp, PRIMAER);
+          if (await leseDialog(cdp, 3000)) await klickeDialogKnopf(cdp, "Run plan");
+          lief = await warteRenderer(cdp, `${P}.running === true`, 6000, 20);
+          if (!lief) await warteStatus(cdp, "Waiting for confirmation", 30000);
+        }
+        // Erst abbrechen, wenn das Schreiben begonnen hat (eine Quelldatei mit der Marke liegt im Vault); ein Abbruch im Scan speichert nichts und ist ein anderer Fall.
+        const schreibt = await warteRenderer(cdp, `(async () => { for (let i = 0; i < ${BIG_COUNT}; i += 7) { const v = await app.vault.adapter.read(${q(bigFiles)}[i]).catch(() => null); if (v !== null && v.includes("w48-abbruch " + i)) return true; } return false; })()`, 30000, 40);
+        await warteRenderer(cdp, `window.__w48cancelAt > 0`, 20000, 20);
+        await cdp.evaluate(`window.__w48restore?.(); return true;`);
+        await sleep(1500);
+        console.log(`  [W1-Diagnose] ${await cdp.evaluate<string>(`return JSON.stringify({ cancelAt: window.__w48cancelAt, running: ${P}.running, wartet: ${P}.waitingPlan() !== null, status: ${P}.status(), last: ${P}.last });`)}`);
+        const statusSidebar = await warteStatus(cdp, "Cancelled, the next sync catches up", 15000);
+        const ansW = await lese(cdp);
+        await bild(cdp, "19-abgebrochen-seitenleiste");
+        const st = await cliStatus();
+        const vorNach = await vaultDateien(cdp);
+        const geschriebenW = vorNach.filter((f) => f.startsWith("bigrepo/")).length;
+        abbruchOk = lief && statusSidebar && /cancelled/.test(st);
+        wDetail = `lief=${lief} · schreibt=${schreibt} · Seitenleiste ${q(ansW.statusText)} (erwartet „Cancelled, the next sync catches up“: ${statusSidebar}) · CLI-Status enthält cancelled: ${/cancelled/.test(st)} (${st.replace(/\s+/g, " ").slice(0, 160)}) · Handler: ${handler}`;
+        // Nachholen
+        // Nachholen: nach dem Abbruch wartet ein neuer Plan auf die Bestätigung; „Run plan“ bestätigen, bis der Lauf bis zum Ende gelaufen ist.
+        let nachW = false;
+        for (let versuch = 0; versuch < 3 && !nachW; versuch++) {
+          await klick(cdp, PRIMAER);
+          if (await leseDialog(cdp, 3000)) await klickeDialogKnopf(cdp, "Run plan");
+          nachW = await warteStatus(cdp, "Up to date", 120000);
+        }
+        const stillOk = await cdp.evaluate<{ gleich: number; ungleich: number }>(`
+          let gleich = 0, ungleich = 0;
+          for (let i = 0; i < ${BIG_COUNT}; i += 97) {
+            const rel = ${q(bigFiles)}[i];
+            const v = await app.vault.adapter.read(rel).catch(() => null);
+            if (v !== null && v.includes("w48-abbruch " + i)) gleich++; else ungleich++;
+          }
+          return { gleich, ungleich };
+        `);
+        wDetail += ` · nach Nachholen: Status-Ende ${nachW}, Stichprobe ${stillOk.gleich} aktuell / ${stillOk.ungleich} alt`;
+        abbruchOk = abbruchOk && stillOk.ungleich === 0;
+        void geschriebenW;
+      }
+      rec("W1", abbruchOk, wDetail);
+
+      // W2: CLI sync
+      const refused = await cliW("sync", {});
+      const aktivVorher = await cdp.evaluate<boolean>(`return ${P}.running === true;`);
+      const startet = await cliW("sync", { delete: "true" });
+      await sleep(300);
+      const lauf = await warteRenderer(cdp, `${P}.running === true || ${P}.isConfirming() === true || ${P}.runner.pending() !== null`, 5000, 50);
+      await cdp.evaluate(`try { ${P}.cancel(); } catch {} return true;`);
+      await sleep(1500);
+      // Zustand zurücksetzen (CLI-Lauf wartet auf Bestätigung), damit Q1/Q2 vom Normalzustand ausgehen.
+      await cdp.evaluate(`await ${P}.updateSettings({ syncOnStart: false }); await app.plugins.disablePlugin(${q(PLUGIN_ID)}); await app.plugins.enablePlugin(${q(PLUGIN_ID)}); return true;`);
+      await sleep(1000);
+      await setzeWurzel(cdp, port, MAIN);
+      rec("W2", /refus|delete/i.test(refused) && !aktivVorher && !/KEIN HANDLER/.test(startet) && lauf,
+        `ohne delete: „${refused.replace(/\s+/g, " ").slice(0, 180)}“ · Lauf vorher ${aktivVorher} · mit delete=true: „${startet.replace(/\s+/g, " ").slice(0, 140)}“ · Lauf/Plan danach ${lauf}`);
       void bigFiles;
+    }
+
+    /* PS: der Pseudonymizer dieses Vaults (W49 b-klein) */
+    {
+      console.log("\nPS · Pseudonymizer");
+      const PSDIR = join(SRC_BASE, "pseud");
+      const DOCS = join(PSDIR, "psrepo/docs");
+      const PERSON = "psrepo/docs/person.md";
+      const SAUBER = "psrepo/docs/sauber.md";
+      const NEU = "psrepo/docs/neu.md";
+      const SPAET = "psrepo/docs/spaet.md";
+      rmSync(PSDIR, { recursive: true, force: true });
+      mkdirSync(DOCS, { recursive: true });
+      writeFileSync(join(PSDIR, PERSON), "# Vermerk\n\nFrau Berta Beispiel, berta.beispiel@example.org, hat geschrieben.\n");
+      writeFileSync(join(PSDIR, SAUBER), "# Sauber\n\nHier steht nichts Persönliches.\n");
+      const vault = async (rel: string): Promise<string | null> => cdp.evaluate<string | null>(`return app.vault.adapter.read(${q(rel)}).catch(() => null);`);
+      const lauf = async (befehl?: string): Promise<string> => {
+        await clearNotices(cdp);
+        if (befehl) await cdp.evaluate(`app.commands.executeCommandById(${q(`${PLUGIN_ID}:`)} + ${q(befehl)}); return true;`);
+        else await cdp.evaluate(`void ${P}.sync(); return true;`);
+        await warteRenderer(cdp, `${P}.running !== true`, 60000, 100);
+        if (await cdp.evaluate<boolean>(`return ${P}.waitingPlan() !== null;`)) {
+          await cdp.evaluate(`void ${P}.executePlan("all"); return true;`);
+          if (await leseDialog(cdp, 3000)) await klickeDialogKnopf(cdp, "Run plan");
+          await warteRenderer(cdp, `${P}.running !== true && ${P}.isConfirming() !== true`, 60000, 100);
+        }
+        await sleep(300);
+        return String(await notices(cdp));
+      };
+      const modus = (m: string): Promise<unknown> => cdp.evaluate(`await ${P}.updateSettings({ pseudonymize: ${q(m)} }); return true;`);
+      const geladen = await cdp.evaluate<string | null>(`
+        if (!app.plugins.manifests.pseudonymizer) await app.plugins.loadManifests();
+        if (!app.plugins.manifests.pseudonymizer) return null;
+        await app.plugins.enablePlugin("pseudonymizer");
+        await new Promise((r) => setTimeout(r, 800));
+        return app.plugins.plugins.pseudonymizer?.api?.status().state ?? null;
+      `);
+      if (geladen !== "not-set-up") {
+        for (const p of ["PS1", "PS2", "PS3", "PS4"]) unm(p, `pseudonymizer nicht frisch verfügbar (Zustand ${q(geladen)}); erst --setup mit PSEUDONYMIZER_DIR`);
+      } else {
+        await modus("if-available");
+        await setzeWurzel(cdp, port, PSDIR);
+        const n1 = await lauf();
+        rec("PS1", (await vault(PERSON)) === text(join(PSDIR, PERSON)) && (await vault(SAUBER)) === text(join(PSDIR, SAUBER)),
+          `Person byte-gleich=${(await vault(PERSON)) === text(join(PSDIR, PERSON))} · Meldungen: ${n1.slice(0, 200)}`);
+
+        await modus("required");
+        writeFileSync(join(PSDIR, NEU), "# Neu\n\nNachtrag ohne Personen.\n");
+        const n2 = await lauf();
+        rec("PS2", (await vault(NEU)) === null, `neu.md im Vault=${(await vault(NEU)) !== null} · Meldungen: ${n2.slice(0, 200)}`);
+
+        // Einrichten über die Oberfläche, dann die Person über die API bekannt machen (bekanntes Paar, ohne Fenster).
+        await clearNotices(cdp);
+        await cdp.evaluate(`app.commands.executeCommandById("pseudonymizer:set-up"); return true;`);
+        await sleep(800);
+        await klickeDialogKnopf(cdp, "Set up");
+        await pollUntil<boolean>(cdp, `return Boolean(document.querySelector(".modal .okit-code-confirm input"));`, 6000, 250);
+        await clickReal(cdp, `document.querySelector(".modal .okit-code-confirm input")`);
+        await klickeDialogKnopf(cdp, "Continue");
+        const bereit = await pollUntil<boolean>(cdp, `return app.plugins.plugins.pseudonymizer.api.status().state === "ready";`, 10_000, 250);
+        const lerne = (name: string, mail: string): Promise<string> => cdp.evaluate<string>(`
+          const r = await app.plugins.plugins.pseudonymizer.api.transform({ caller: "smoke", documentKey: "smoke:" + ${q(mail)}, interactive: false,
+            parts: [{ id: "a", kind: "text", value: ${q(`${name} <${mail}>`)} }], entities: [{ name: ${q(name)}, email: ${q(mail)} }] });
+          return JSON.stringify(r).slice(0, 200);
+        `);
+        const l1 = await lerne("Berta Beispiel", "berta.beispiel@example.org");
+        const n3 = await lauf();
+        const p3 = await vault(PERSON);
+        rec("PS3", Boolean(bereit) && p3 !== null && !p3.includes("Berta") && /Person_/.test(p3) && (await vault(SAUBER)) === text(join(PSDIR, SAUBER)) && (await vault(NEU)) !== null,
+          `bereit=${Boolean(bereit)} · Lernen: ${l1} · person.md: ${q(p3?.slice(0, 120))} · Meldungen: ${n3.slice(0, 200)}`);
+
+        writeFileSync(join(PSDIR, SPAET), "# Später\n\nCarla Muster kommt am Montag.\n");
+        await lauf();
+        const vorher = await vault(SPAET);
+        const l2 = await lerne("Carla Muster", "carla.muster@example.org");
+        await lauf();
+        const nachSync = await vault(SPAET);
+        await lauf("recheck");
+        const nach = await vault(SPAET);
+        rec("PS4", vorher !== null && vorher.includes("Carla Muster") && nachSync === vorher && nach !== null && !nach.includes("Carla") && /Person_/.test(nach),
+          `vorher ${q(vorher?.slice(9, 60))} · nach Lauf unverändert=${nachSync === vorher} · nach Befehl ${q(nach?.slice(0, 80))} · Lernen: ${l2}`);
+        await bild(cdp, "20-pseudonymizer");
+      }
+      await modus("off");
+      await cdp.evaluate(`await app.plugins.disablePlugin("pseudonymizer"); return true;`);
+      await setzeWurzel(cdp, port, MAIN);
     }
 
     await cdp.evaluate(`window.__smoke && window.__smoke.undo && window.__smoke.undo(); return true;`);
