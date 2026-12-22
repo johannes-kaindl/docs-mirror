@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Command "Check mirrored files again" re-checks unchanged files with the pseudonymizer.
+- Command line action `docs-mirror:sync`.
+
+### Changed
+
+- Shorter description of the Pseudonymize setting.
+
+### Fixed
+
+- A cancelled run is reported as cancelled.
+
 ## [0.6.0] — 2026-12-13
 
 ### Added
