@@ -10,6 +10,7 @@ Open the command palette to run them. The plugin is desktop-only; on a phone it 
 |---|---|
 | **Open sync sidebar** (Sync-Seitenleiste öffnen) | Opens the sidebar and makes it visible, also when the right sidebar is collapsed. The ribbon icon (folder-sync) does the same. |
 | **Sync docs now** (Docs jetzt synchronisieren) | Scans the source, builds the plan and runs it, or lets it wait for confirmation. The sidebar button **Sync now** does the same. |
+| **Check mirrored files again** (Gespiegelte Dateien erneut prüfen) | Only while **Pseudonymize** is on and a source root is set. Forgets which files were checked and starts a run, so unchanged files are checked against the current table. If Pseudonymizer is not ready, nothing changes and a notice says so. |
 | **Show sync plan** (Sync-Plan anzeigen) | Opens the sidebar with a plan that is already waiting for confirmation. It does not build a plan: if none is waiting, it says "No plan is waiting for confirmation." |
 
 ## Sidebar buttons
@@ -36,6 +37,7 @@ Notices appear for a few seconds in the corner of the window. What to do:
 | "Sync needs confirmation: open the Docs Mirror sidebar." | A plan waits. Open the sidebar, read it and click **Run plan**. |
 | "No plan is waiting for confirmation." | **Show sync plan** found no waiting plan. Use **Sync now**. |
 | "Sync cancelled. Files already written stay in place." | You cancelled the run. Sync again. |
+| "The pseudonymizer is not ready. Nothing was checked again." | Unlock or set up Pseudonymizer, then run the command again. |
 | "A sync is already running." | A second start came while a run was in progress. Wait or cancel. |
 | "Sync finished: N changed, M deleted." | Done. N counts new, changed and overwritten files. |
 | "Sync finished with errors: some files were skipped." | Some files failed, for example because a source file changed during the run. The next run tries them again. |

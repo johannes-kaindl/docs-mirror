@@ -62,7 +62,7 @@ Step by step with the reasons behind it: [Getting started](https://github.com/jo
 
 - **Open sync sidebar:** opens the sidebar. A ribbon icon does the same.
 - **Sync docs now:** runs a sync. The sidebar button does the same.
-- **Show sync plan:** opens the sidebar with a plan that is waiting for confirmation. If no plan is waiting, it says so. All commands, buttons and messages: [docs/reference-commands.md](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-commands.md).
+- **Show sync plan:** opens the sidebar with a plan that is waiting for confirmation. If no plan is waiting, it says so. **Check mirrored files again** appears while **Pseudonymize** is on: it checks unchanged files again, for names the table learned after they were mirrored. All commands, buttons and messages: [docs/reference-commands.md](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-commands.md).
 
 ## Command line
 
@@ -72,15 +72,16 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 |---|---|---|
 | `docs-mirror:status` | `format=json` | Reads: the state (as in the sidebar), whether this device has a source folder, whether a plan is waiting and why, the counts of the last run, the number of mirrored files and selected settings. The source folder itself is not shown |
 | `docs-mirror:plan` | `limit=` (paths per group, default 50), `format=json` | Reads: the sync plan that waits for confirmation, with its reasons and the paths relative to the source folder. No waiting plan, or a run under way: an empty answer that says so |
+| `docs-mirror:sync` | `delete=true` (required), `dry-run`, `format=json` | Starts a run like **Sync now** and answers as soon as it has started. A run that needs confirmation writes nothing; the plan waits |
 | `docs-mirror:cancel` | `dry-run`, `format=json` | Tells a running sync to stop, like the **Cancel** button. Without a run, or when the run was already told to stop, it answers `unchanged` |
 
-Starting a sync and running a waiting plan are not available on the command line: both stay in the app. Setting the source folder stays in the settings.
+Running a waiting plan is not available on the command line: it stays in the app. Setting the source folder stays in the settings.
 
 The examples come from a device without a source folder (answers shortened where marked with `…`):
 
 ```text
 $ obsidian docs-mirror:status
-docs-mirror 0.3.0: 3 commands, contract 1
+docs-mirror …: 4 commands, contract 1
 …
 state state: not-configured
 state configured: false
@@ -122,12 +123,13 @@ All settings are in Settings → Docs Mirror. The source root is stored per devi
 
 - **Source root:** the absolute path of the folder whose repositories are mirrored. `~` and relative paths are refused.
 - **Folder patterns:** one pattern per line, relative to the source root. Matching folders are mirrored with everything below them. See [Adjust the folder patterns](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/how-to-folder-patterns.md).
-- **Excluded names:** folder and file names that are never mirrored, separated by commas. Defaults: `node_modules`, `.git`, `dist`, `build`, `__pycache__`, `.venv`.
-- **File types:** extensions that are mirrored, separated by commas. Defaults: `md`, `canvas`, `base`, `png`, `jpg`, `jpeg`, `gif`, `svg`, `webp`, `pdf`.
+- **Excluded names:** folder and file names that are never mirrored, one per line (a comma also separates names). Defaults: `node_modules`, `.git`, `dist`, `build`, `__pycache__`, `.venv`.
+- **File types:** extensions that are mirrored, one per line (a comma also separates them). Defaults: `md`, `canvas`, `base`, `png`, `jpg`, `jpeg`, `gif`, `svg`, `webp`, `pdf`.
 - **Largest file:** files above this size are skipped. Given in megabytes. Default: 5 MB.
 - **Total size limit:** a run that would leave more data in the vault than this asks for confirmation first. Given in megabytes. Default: 1000 MB (1 GB).
 - **Confirmation threshold:** a run that deletes at least this many files, and at least a fifth of the mirrored files, asks for confirmation first. Default: 20 files. The one-fifth share is fixed and not adjustable.
 - **Dot folders:** include folders whose names start with a dot. Off by default.
+- **Pseudonymize:** replaces personal data in Markdown files with placeholders while mirroring. Needs the Pseudonymizer plugin in this vault. **Off** (default) copies files as they are. **If available** writes plain text while Pseudonymizer is not ready. **Required** writes only checked Markdown files: attachments, and files where a known name would remain, are not mirrored. Nothing in code, comments, links, URLs, tags or property names is replaced, and a name that no rule detects cannot be found.
 - **Sync when the vault starts:** run a sync two seconds after the workspace is ready. Off by default. If the run needs confirmation, it waits in the sidebar and shows a notice instead of a dialog. The start run is skipped silently if a run, a confirmation or a waiting plan already exists. Every setting in detail: [Settings reference](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-settings.md).
 
 ## How it works

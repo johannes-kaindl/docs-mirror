@@ -87,3 +87,14 @@ Mutation in einer temporären Kopie von `src/` (mit `tsconfig.json`), gebaut mit
 | Q4 | `replace` entfernt ein vorhandenes Ziel vor dem `rename` | 2cbf6a4480d71956c515f621d24127e3 (Kontroll-Build derselben Kopie ohne Mutation: 302626d8e05464ae2bbc8936861325e2, md5-gleich dem Repo-`main.js` bei ce792c7) | Q4 rot (die fremde Datei am Ziel wird überschrieben, Inhalt nicht mehr unverändert, Manifest-Eintrag vorhanden, Errors=2 statt 3), P rot als Folge (Manifest 3998 statt 3997 Einträge); 45 grün, 2 rot, 1 übersprungen, 0 nichts gemessen. Gemessen am 2026-10-31 (110 s, ein Lauf) |
 
 Der Fokus-Rückfall auf die Gruppen-Summary (verschwindet das Ziel) ist im Smoke nicht erreichbar (der Smoke-Plan behält das Ziel) und wird im Unit-Test belegt: ohne den Rückfall ist `tests/apps/docs-mirror/view.test.ts` im obsidian-kit rot (1 von 27), mit ihm grün.
+
+## Nachtrag 2026-12-22: Abbruch, `docs-mirror:sync` und Pseudonymizer (W1, W2, PS1 bis PS4)
+
+Stand: App aus obsidian-kit 562709ef (code-kit 0.131.0) auf einem Wegwerf-Baum, Obsidian 1.15.1, Port 9965: 53 grün, 0 rot, 1 übersprungen, 0 nichts gemessen von 54 Punkten (309 s), ein Lauf.
+
+- W1: Abbruch mitten im Schreiben nach 51 Dateien. Seitenleiste und `docs-mirror:status` melden den Abbruch, der nächste Lauf holt nach.
+- W2: `docs-mirror:sync` läuft nur mit `delete=true`.
+- PS1, PS2: Pseudonymizer nicht eingerichtet. „Wenn verfügbar“ schreibt Klartext, „Verlangt“ keine neue Markdown-Datei.
+- PS3, PS4: Pseudonymizer bereit, bekannte Namen stehen als Platzhalter im Vault; „Gespiegelte Dateien erneut prüfen“ erfasst später gelernte Namen. Die PS-Punkte brauchen `PSEUDONYMIZER_DIR` mit gebautem Plugin beim `--setup`. Kein Sprachmodell.
+
+Zwei Fallen im Treiber: `pollUntil` wartet nicht auf ein Promise (eine `async`-Bedingung ist sofort wahr), und `transform` mit `interactive: false` legt keine neuen Werte an (`deferred`).
