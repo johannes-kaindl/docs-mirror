@@ -62,7 +62,7 @@ Schritt für Schritt mit den Gründen dahinter (englisch): [Getting started](htt
 
 - **Sync-Seitenleiste öffnen:** öffnet die Seitenleiste. Das Ribbon-Symbol tut dasselbe.
 - **Docs jetzt synchronisieren:** startet einen Lauf. Der Knopf in der Seitenleiste tut dasselbe.
-- **Sync-Plan anzeigen:** öffnet die Seitenleiste mit dem Plan, der auf Bestätigung wartet. Wartet kein Plan, sagt es das. Alle Befehle, Knöpfe und Meldungen (englisch): [docs/reference-commands.md](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-commands.md).
+- **Sync-Plan anzeigen:** öffnet die Seitenleiste mit dem Plan, der auf Bestätigung wartet. Wartet kein Plan, sagt es das. **Gespiegelte Dateien erneut prüfen** erscheint, solange **Pseudonymisieren** an ist: Es prüft unveränderte Dateien noch einmal, für Namen, die erst nach dem Spiegeln in die Tabelle kamen. Alle Befehle, Knöpfe und Meldungen (englisch): [docs/reference-commands.md](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-commands.md).
 
 ## Kommandozeile
 
@@ -72,15 +72,16 @@ Das Plugin ergänzt Befehle an der Kommandozeile von Obsidian (sie muss in den a
 |---|---|---|
 | `docs-mirror:status` | `format=json` | Liest: den Zustand (wie in der Seitenleiste), ob dieses Gerät einen Quellordner hat, ob ein Plan wartet und warum, die Zahlen des letzten Laufs, die Zahl der gespiegelten Dateien und ausgewählte Einstellungen. Der Quellordner selbst wird nicht gezeigt |
 | `docs-mirror:plan` | `limit=` (Pfade je Gruppe, Standard 50), `format=json` | Liest: den Sync-Plan, der auf Bestätigung wartet, mit seinen Gründen und den Pfaden relativ zum Quellordner. Wartet keiner oder läuft ein Lauf, sagt die leere Antwort das |
+| `docs-mirror:sync` | `delete=true` (Pflicht), `dry-run`, `format=json` | Startet einen Lauf wie **Jetzt synchronisieren** und antwortet, sobald er läuft. Braucht der Lauf eine Bestätigung, schreibt er nichts; der Plan wartet |
 | `docs-mirror:cancel` | `dry-run`, `format=json` | Sagt einem laufenden Abgleich, dass er aufhören soll, wie der Knopf **Abbrechen**. Ohne Lauf, oder wenn ihm das schon gesagt wurde, lautet die Antwort `unchanged` |
 
-Einen Abgleich starten und einen wartenden Plan ausführen geht an der Kommandozeile nicht: beides bleibt in der App. Der Quellordner wird weiter in den Einstellungen gesetzt.
+Einen wartenden Plan ausführen geht an der Kommandozeile nicht: das bleibt in der App. Der Quellordner wird weiter in den Einstellungen gesetzt.
 
 Die Beispiele stammen von einem Gerät ohne Quellordner (mit `…` gekürzt):
 
 ```text
 $ obsidian docs-mirror:status
-docs-mirror 0.3.0: 3 commands, contract 1
+docs-mirror …: 4 commands, contract 1
 …
 state state: not-configured
 state configured: false
@@ -122,12 +123,13 @@ Alle Einstellungen stehen unter Einstellungen → Docs Mirror. Der Quellordner w
 
 - **Quellordner:** der absolute Pfad des Ordners, dessen Repositories gespiegelt werden. `~` und relative Pfade werden abgelehnt.
 - **Ordnermuster:** ein Muster je Zeile, relativ zum Quellordner. Passende Ordner werden mit allem darunter gespiegelt. Siehe [Adjust the folder patterns](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/how-to-folder-patterns.md) (englisch).
-- **Ausgeschlossene Namen:** Ordner- und Dateinamen, die nie gespiegelt werden, durch Komma getrennt. Standard: `node_modules`, `.git`, `dist`, `build`, `__pycache__`, `.venv`.
-- **Dateitypen:** Dateiendungen, die gespiegelt werden, durch Komma getrennt. Standard: `md`, `canvas`, `base`, `png`, `jpg`, `jpeg`, `gif`, `svg`, `webp`, `pdf`.
+- **Ausgeschlossene Namen:** Ordner- und Dateinamen, die nie gespiegelt werden, einer je Zeile (ein Komma trennt ebenfalls). Standard: `node_modules`, `.git`, `dist`, `build`, `__pycache__`, `.venv`.
+- **Dateitypen:** Dateiendungen, die gespiegelt werden, eine je Zeile (ein Komma trennt ebenfalls). Standard: `md`, `canvas`, `base`, `png`, `jpg`, `jpeg`, `gif`, `svg`, `webp`, `pdf`.
 - **Größte Datei:** Dateien über dieser Größe werden übersprungen. Angabe in Megabyte. Standard: 5 MB.
 - **Gesamtgrößen-Grenze:** ein Lauf, der den gespiegelten Vault über diese Größe brächte, fragt vorher nach. Angabe in Megabyte. Standard: 1000 MB (1 GB).
 - **Schwelle für Bestätigung:** ein Lauf, der mindestens so viele Dateien löscht und dabei mindestens ein Fünftel der gespiegelten Dateien trifft, fragt vorher nach. Standard: 20 Dateien. Der Fünftel-Anteil ist fest und nicht einstellbar.
 - **Punkt-Ordner:** Ordner einbeziehen, deren Name mit einem Punkt beginnt. Standardmäßig aus.
+- **Pseudonymisieren:** ersetzt beim Spiegeln personenbezogene Daten in Markdown-Dateien durch Platzhalter. Braucht das Plugin Pseudonymizer in diesem Vault. **Aus** (Standard) kopiert die Dateien unverändert. **Wenn verfügbar** schreibt Klartext, solange Pseudonymizer nicht bereit ist. **Verlangt** schreibt nur geprüfte Markdown-Dateien: Anhänge und Dateien, in denen ein bekannter Name stehen bliebe, werden nicht gespiegelt. In Code, Kommentaren, Links, URLs, Tags und Eigenschaftsnamen wird nichts ersetzt, und einen Namen, den keine Regel erkennt, kann niemand finden.
 - **Beim Vault-Start synchronisieren:** zwei Sekunden nach dem Laden des Arbeitsbereichs einen Lauf starten. Standardmäßig aus. Braucht der Lauf eine Bestätigung, wartet er in der Seitenleiste und zeigt eine Mitteilung statt eines Fensters. Ist schon ein Lauf, eine Bestätigung oder ein wartender Plan vorhanden, entfällt der Startlauf still. Jede Einstellung im Einzelnen (englisch): [Settings reference](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-settings.md).
 
 ## Funktionsweise
