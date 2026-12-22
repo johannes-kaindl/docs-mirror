@@ -17,7 +17,7 @@ import { cwd } from "node:process";
 
 import { parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
 import { Cdp, attachTo, bereiteInstanzVor, clearNotices, clickReal, pollUntil, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
-import { boxOf, capture, setWindowSize, writeShot, type Rect } from "../../../tools/obsidian-cdp/shot.js";
+import { capture, setWindowSize, withMetrics, writeShot, type Rect } from "../../../tools/obsidian-cdp/shot.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 
 const REPO_ROOT = cwd();
@@ -196,7 +196,18 @@ async function main(): Promise<void> {
         await sleep(600);
         const echt = await ctx.s.evaluate<string>(`const i = document.querySelector('[aria-label="Source root"]'); const v = i.value; i.value = "/home/you/code"; return v;`);
         await sleep(300);
-        await aufnahme(ctx.s, "settings.png", await boxOf(ctx.s, ".vertical-tab-content", 0));
+        // Die Seite ist höher als der Bildschirm: die Darstellung so hoch simulieren, wie der Inhalt ist, und am letzten Kind abschneiden.
+        const hoehe = await ctx.s.evaluate<number>(`return document.querySelector(".vertical-tab-content").scrollHeight;`);
+        await withMetrics(ctx.s, 1000, Math.min(hoehe + 80, 6000), async () => {
+          await sleep(600);
+          const box = await ctx.s.evaluate<Rect | null>(`
+            const c = document.querySelector(".vertical-tab-content");
+            const r = c.getBoundingClientRect();
+            const kinder = [...c.children].filter((e) => e.getBoundingClientRect().height > 0);
+            const unten = kinder.length ? kinder[kinder.length - 1].getBoundingClientRect().bottom : r.bottom;
+            return { x: r.x, y: r.y, width: r.width, height: unten - r.y + 16 };`);
+          await aufnahme(ctx.s, "settings.png", box);
+        });
         await ctx.s.evaluate(`document.querySelector('[aria-label="Source root"]').value = ${q(echt)}; return true;`);
       } finally {
         if (ctx.fenster) ctx.s.close();

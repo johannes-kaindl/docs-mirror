@@ -119,7 +119,7 @@ Error: unknown parameter: bogus (usage) Usage: docs-mirror:status [format=json]
 
 Alle Einstellungen stehen unter Einstellungen → Docs Mirror. Der Quellordner wird gerätelokal gespeichert und muss auf jedem Gerät gesetzt werden; die übrigen Einstellungen liegen in der `data.json` des Plugins.
 
-<a href="https://raw.githubusercontent.com/johannes-kaindl/docs-mirror/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/docs-mirror/main/docs/images/thumbs/settings.png" width="380" alt="Die Einstellungen von Docs Mirror: Hilfe-Zeile, Quellordner, Ordnermuster, ausgeschlossene Namen, Dateitypen und größte Datei (englische Oberfläche)"></a><br><sub>Vorschau anklicken für das Bild in voller Größe</sub>
+<a href="https://raw.githubusercontent.com/johannes-kaindl/docs-mirror/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/docs-mirror/main/docs/images/thumbs/settings.png" width="380" alt="Die Einstellungen von Docs Mirror (englische Oberfläche): Hilfe-Zeile, der Abschnitt Source mit Quellordner, Ordnermustern, ausgeschlossenen Namen, Dateitypen, Punkt-Ordnern und Pseudonymisierung und der Abschnitt Run mit Sync beim Vault-Start, größter Datei, Gesamtgröße und Bestätigungsschwelle"></a><br><sub>Vorschau anklicken für das Bild in voller Größe</sub>
 
 - **Quellordner:** der absolute Pfad des Ordners, dessen Repositories gespiegelt werden. `~` und relative Pfade werden abgelehnt.
 - **Ordnermuster:** ein Muster je Zeile, relativ zum Quellordner. Passende Ordner werden mit allem darunter gespiegelt. Siehe [Adjust the folder patterns](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/how-to-folder-patterns.md) (englisch).

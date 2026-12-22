@@ -18,7 +18,7 @@ This folder holds the images that `README.md` and `README.de.md` embed, recorded
 | `first-plan.png` | detail | README (Usage) | The sidebar on the first run: status "Waiting for confirmation", the reason, 13 new files and the one file that exists only in the vault, all groups open. |
 | `plan.png` | detail | README (Usage) | A later plan with every group open, including the conflict with its checkbox, "Overwrite all" and "Overwrite none". |
 | `result.png` | detail | README (Usage) | The sidebar after a run: status "Up to date" and the last-run card with its seven counts. |
-| `settings.png` | detail | README (Configuration) | The settings tab from the help row to "Largest file". The source root shows a placeholder path in the picture only; the stored value is not touched. |
+| `settings.png` | detail | README (Configuration) | The whole settings tab: help row, the Source section including Pseudonymize, and the Run section. The source root shows a placeholder path in the picture only; the stored value is not touched. |
 
 ## Recipe
 

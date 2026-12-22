@@ -119,7 +119,7 @@ Error: unknown parameter: bogus (usage) Usage: docs-mirror:status [format=json]
 
 All settings are in Settings → Docs Mirror. The source root is stored per device and must be set on each device; the other settings are saved in the plugin's `data.json`.
 
-<a href="https://raw.githubusercontent.com/johannes-kaindl/docs-mirror/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/docs-mirror/main/docs/images/thumbs/settings.png" width="380" alt="The Docs Mirror settings: help row, source root, folder patterns, excluded names, file types and largest file"></a><br><sub>Click the preview for the full-size image</sub>
+<a href="https://raw.githubusercontent.com/johannes-kaindl/docs-mirror/main/docs/images/settings.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/docs-mirror/main/docs/images/thumbs/settings.png" width="380" alt="The Docs Mirror settings: the help row, the Source section with source root, folder patterns, excluded names, file types, dot folders and Pseudonymize, and the Run section with sync on start, largest file, total size limit and confirmation threshold"></a><br><sub>Click the preview for the full-size image</sub>
 
 - **Source root:** the absolute path of the folder whose repositories are mirrored. `~` and relative paths are refused.
 - **Folder patterns:** one pattern per line, relative to the source root. Matching folders are mirrored with everything below them. See [Adjust the folder patterns](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/how-to-folder-patterns.md).
