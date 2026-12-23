@@ -6,7 +6,7 @@ Security updates are provided for the most recently released version of Docs Mir
 
 | Version | Supported |
 | ------- | --------- |
-| 0.1.x   | :white_check_mark: |
+| Latest release | :white_check_mark: |
 
 ## Reporting a Vulnerability
 
@@ -19,7 +19,7 @@ Docs Mirror is a desktop-only plugin that works with files on the local machine:
 - **Reads the configured source folders** (the `docs` folders of your repos) from disk through Node `fs`. Reading is strictly read-only; the plugin never writes into a source folder.
 - **Does not follow symlinks** in the source folders.
 - **Writes mirrored files only into its own mirror vault**, through the Obsidian vault API, plus its own settings.
-- **Deletes or overwrites only files it mirrored itself**, tracked in its manifest. Files it did not create are never touched.
+- **Deletes only files it mirrored itself**, tracked in its record. A file it did not create is overwritten only if it stands where a source file belongs and you tick that conflict in the plan; files that exist only in the vault are never touched.
 - **Safeguards:** the first run and runs that delete many files ask for confirmation first. Nothing is deleted when a source folder is unreachable or empty. An aborted run leaves no half-written file behind.
 - **No network access.** The plugin makes no outbound requests.
 - **No telemetry, no analytics, no remote logging.**
