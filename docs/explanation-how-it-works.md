@@ -1,3 +1,9 @@
+---
+plugin: docs-mirror
+bereich: explanation
+summary: "This page explains the thinking behind Docs Mirror: what it promises, how it keeps the promise, and what has been measured."
+---
+
 # Why one way, why a record, what Docs Mirror deletes
 
 This page explains the thinking behind Docs Mirror: what it promises, how it keeps the promise, and what has been measured. The labels are the English interface texts; the German interface uses the names in parentheses.

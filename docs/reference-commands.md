@@ -1,3 +1,9 @@
+---
+plugin: docs-mirror
+bereich: reference
+summary: "The commands, the sidebar buttons and the notices of Docs Mirror, with what to do about each message."
+---
+
 # Commands, buttons and messages
 
 The commands, the sidebar buttons and the notices of Docs Mirror, with what to do about each message. The labels are the English interface texts; the German interface uses the names in parentheses.

@@ -1,3 +1,9 @@
+---
+plugin: docs-mirror
+bereich: internal
+summary: "Gemessene Fallen des Spiegels."
+---
+
 # Gotchas der App Docs Mirror
 
 Gemessene Fallen des Spiegels. Der Code liegt seit Welle 41 im obsidian-kit unter `src/apps/docs-mirror/`; Pfade ohne Vorsatz meinen diesen Ordner, Tests liegen im Kit unter `tests/apps/docs-mirror/`. Commit-Angaben vor dem Umzug meinen dieses Repo.

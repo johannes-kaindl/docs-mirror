@@ -1,3 +1,9 @@
+---
+plugin: docs-mirror
+bereich: tutorial
+summary: "This guide sets up Docs Mirror once on a desktop computer."
+---
+
 # Getting started with Docs Mirror
 
 This guide sets up Docs Mirror once on a desktop computer. The labels are the English interface texts; the German interface uses the names in parentheses.

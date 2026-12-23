@@ -1,3 +1,9 @@
+---
+plugin: docs-mirror
+bereich: reference
+summary: "Before it writes, Docs Mirror builds a plan and sorts every file into a class."
+---
+
 # Sync plan reference
 
 Before it writes, Docs Mirror builds a plan and sorts every file into a class. This page lists the classes, the reasons a run waits for confirmation, the cases where it refuses to run, and the counters of the last run. The labels are the English interface texts; the German interface uses the names in parentheses.

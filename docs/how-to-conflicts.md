@@ -1,3 +1,9 @@
+---
+plugin: docs-mirror
+bereich: how-to
+summary: "The sync plan sorts every file into a group before anything is written."
+---
+
 # What does a conflict mean, and what do I do?
 
 The sync plan sorts every file into a group before anything is written. This guide goes through each group and says what to do. The labels are the English interface texts; the German interface uses the names in parentheses. The full list with all details is in the [plan reference](reference-plan.md).

@@ -1,3 +1,9 @@
+---
+plugin: docs-mirror
+bereich: how-to
+summary: "This guide changes which folders under the source root Docs Mirror mirrors."
+---
+
 # Adjust the folder patterns
 
 This guide changes which folders under the source root Docs Mirror mirrors. The labels are the English interface texts; the German interface uses the names in parentheses.

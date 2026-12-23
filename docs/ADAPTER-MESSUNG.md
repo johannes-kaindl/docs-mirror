@@ -1,3 +1,9 @@
+---
+plugin: docs-mirror
+bereich: internal
+summary: "Gemessen am 2026-10-28 mit npm run probe:adapter -- --port <Port> (scripts/probe-adapter.ts) an einer Zweitinstanz mit eigenem Profil, Obsidian 1.15.0 (Fenstertitel), macOS, APFS."
+---
+
 # Adapter-Messung (Task 10)
 
 Gemessen am 2026-10-28 mit `npm run probe:adapter -- --port <Port>` (`scripts/probe-adapter.ts`) an einer Zweitinstanz mit eigenem Profil, Obsidian 1.15.0 (Fenstertitel), macOS, APFS. Alle Fragen sind gemessen; der Adapter wird direkt aufgerufen (`app.vault.adapter`), das Plugin selbst war nicht geladen. Pfade in den Fehlermeldungen sind durch `<vault>` ersetzt.

@@ -1,3 +1,9 @@
+---
+plugin: docs-mirror
+bereich: internal
+summary: "Messprotokoll der GUI-Smoke-Läufe gegen eine Zweitinstanz."
+---
+
 # GUI-Smoke (Task 13)
 
 Gemessen am 2026-10-28 (Erstlauf, Fokus-Rerun) und 2026-10-29 (Nacharbeit nach Review, alle Zahlen unten) mit `npm run smoke:gui -- --port <Port>` (`scripts/gui-smoke.ts`) an einer Zweitinstanz mit eigenem Profil, Obsidian 1.15.0 (Fenstertitel), macOS, Fenster 1280×900, Oberfläche englisch (`--lang=en-US`), dunkles Theme. Quelle und Vault liegen im Staging (`STAGING_VAULTS_DIR`), der Vault wird von `buildVault` aus `fixtures/vault` gebaut, die Quelle von `--setup` aus `fixtures/source` plus dem, was Git nicht trägt (`node_modules`, Symlink, Datei über 5 MB, feste Änderungszeiten, leerer Ordner, zweite Quelle, große Quelle mit 4000 Dateien).

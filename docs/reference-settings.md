@@ -1,3 +1,9 @@
+---
+plugin: docs-mirror
+bereich: reference
+summary: "All settings of Docs Mirror, with their default and what they do."
+---
+
 # Settings reference
 
 All settings of Docs Mirror, with their default and what they do. The labels are the English interface texts; the German interface uses the names in parentheses. Open them under Settings, Community plugins, **Docs Mirror**. Text fields save when you leave them, not on every keystroke.
