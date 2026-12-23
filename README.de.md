@@ -27,7 +27,7 @@ Das Plugin läuft nur auf dem Desktop, weil es die Quellordner mit Node.js liest
 
 ## Voraussetzungen
 
-- **Obsidian 1.15.1 oder neuer**, nur Desktop (`isDesktopOnly: true` in `manifest.json`). Das Plugin liest die Quellordner mit Node.js und lädt deshalb nicht auf dem Telefon.
+- **Obsidian 1.16.2 oder neuer**, nur Desktop (`isDesktopOnly: true` in `manifest.json`). Das Plugin liest die Quellordner mit Node.js und lädt deshalb nicht auf dem Telefon.
 - Ein **Quellordner**: ein Ordner auf demselben Rechner, der deine Repositories enthält. Seinen absoluten Pfad trägst du in den Einstellungen ein.
 - Ein **eigener, leerer Vault** für den Spiegel. Nimm nicht den Arbeitsbereich selbst als Vault.
 - Zum Lesen auf dem Telefon: Obsidian Sync (oder ein anderer Weg, den Vault zu synchronisieren). Das Plugin synchronisiert nicht selbst.
@@ -66,7 +66,7 @@ Schritt für Schritt mit den Gründen dahinter (englisch): [Getting started](htt
 
 ## Kommandozeile
 
-Das Plugin ergänzt Befehle an der Kommandozeile von Obsidian (sie muss in den allgemeinen Einstellungen von Obsidian eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.15.1). Aufruf: `obsidian <befehl>`; die Befehle arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Für einen Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl; sonst lautet die Antwort `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei Fehlern 0: Ein Fehler steht als Zeile `Error: …` auf der Standardausgabe bzw. mit `format=json` als `"ok":false`.
+Das Plugin ergänzt Befehle an der Kommandozeile von Obsidian (sie muss in den allgemeinen Einstellungen von Obsidian eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.16.2). Aufruf: `obsidian <befehl>`; die Befehle arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Für einen Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl; sonst lautet die Antwort `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei Fehlern 0: Ein Fehler steht als Zeile `Error: …` auf der Standardausgabe bzw. mit `format=json` als `"ok":false`.
 
 | Befehl | Parameter | Was er tut |
 |---|---|---|

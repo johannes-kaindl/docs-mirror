@@ -27,7 +27,7 @@ The plugin is desktop-only because it reads the source folders with Node.js. On 
 
 ## Requirements
 
-- **Obsidian 1.15.1 or later**, desktop only (`isDesktopOnly: true` in `manifest.json`). The plugin reads the source folders with Node.js, so it does not load on mobile.
+- **Obsidian 1.16.2 or later**, desktop only (`isDesktopOnly: true` in `manifest.json`). The plugin reads the source folders with Node.js, so it does not load on mobile.
 - A **source root**: a folder on the same computer that contains your repositories. You enter its absolute path in the settings.
 - A **separate, empty vault** for the mirror. Do not use the workspace itself as the vault.
 - For reading on the phone: Obsidian Sync (or another way to sync the vault). The plugin itself does not sync.
@@ -66,7 +66,7 @@ Step by step with the reasons behind it: [Getting started](https://github.com/jo
 
 ## Command line
 
-The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. For a vault that is not the default vault, put `vault=<name>` **in front of** the command; otherwise the answer is `Error: Command … not found`. The exit code of the command line is 0 even when a call fails: an error is a line `Error: …` on standard output, or `"ok":false` with `format=json`.
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.16.2 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. For a vault that is not the default vault, put `vault=<name>` **in front of** the command; otherwise the answer is `Error: Command … not found`. The exit code of the command line is 0 even when a call fails: an error is a line `Error: …` on standard output, or `"ok":false` with `format=json`.
 
 | Command | Parameters | What it does |
 |---|---|---|
