@@ -14,7 +14,7 @@ Open the command palette to run them. The plugin is desktop-only; on a phone it 
 
 | Command | Does |
 |---|---|
-| **Open sync sidebar** (Sync-Seitenleiste öffnen) | Opens the sidebar and makes it visible, also when the right sidebar is collapsed. The ribbon icon (folder-sync) does the same. |
+| **Open sidebar** (Seitenleiste öffnen) | Opens the sidebar and makes it visible, also when the right sidebar is collapsed. The ribbon icon (folder-sync) does the same. |
 | **Sync docs now** (Docs jetzt synchronisieren) | Scans the source, builds the plan and runs it, or lets it wait for confirmation. The sidebar button **Sync now** does the same. |
 | **Check mirrored files again** (Gespiegelte Dateien erneut prüfen) | Only while **Pseudonymize** is on and a source root is set. Forgets which files were checked and starts a run, so unchanged files are checked against the current table. If Pseudonymizer is not ready, nothing changes and a notice says so. |
 | **Show sync plan** (Sync-Plan anzeigen) | Opens the sidebar with a plan that is already waiting for confirmation. It does not build a plan: if none is waiting, it says "No plan is waiting for confirmation." |

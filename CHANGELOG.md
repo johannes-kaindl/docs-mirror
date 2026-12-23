@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - A file that waits for the pseudonymizer review has a **Review** button in the sidebar; after your decision it is written.
 
+### Changed
+
+- The command that opens the sidebar is now called “Open sidebar”; your shortcut stays.
+
 ## [0.7.3] — 2026-12-23
 
 ### Fixed
