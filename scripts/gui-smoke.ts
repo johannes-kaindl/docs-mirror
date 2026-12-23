@@ -133,6 +133,9 @@ const PUNKTE = [
   "PS2 Pseudonymizer nicht eingerichtet, „Verlangt“: keine neue Markdown-Datei",
   "PS3 Pseudonymizer bereit, „Verlangt“: ein bekannter Name steht als Platzhalter im Vault, eine Datei ohne Fund byte-gleich",
   "PS4 Befehl „erneut prüfen“: ein nach dem Lauf bekannt gewordener Name steht danach als Platzhalter, ein normaler Lauf ließ ihn stehen",
+  "PS5 „Prüfen“ je wartender Datei: per Tab erreichbar, Abbrechen schreibt nichts",
+  "PS6 „Prüfen“ je wartender Datei: nach Bestätigen ist genau diese Datei geschrieben, die anderen unverändert",
+  "M4 adapter.stat unter einem Pfad, dessen Elternteil eine Datei ist (gemessen)",
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -1637,11 +1640,76 @@ async function main(): Promise<void> {
         rec("PS4", vorher !== null && vorher.includes("Carla Muster") && nachSync === vorher && nach !== null && !nach.includes("Carla") && /Person_/.test(nach),
           `vorher ${q(vorher?.slice(9, 60))} · nach Lauf unverändert=${nachSync === vorher} · nach Befehl ${q(nach?.slice(0, 80))} · Lernen: ${l2}`);
         await bild(cdp, "20-pseudonymizer");
+
+        /* PS5/PS6: „Prüfen“ je wartender Datei (Pseudonymisieren „Verlangt“) */
+        const W1REL = "psrepo/docs/warte-eins.md";
+        const W2REL = "psrepo/docs/warte-zwei.md";
+        writeFileSync(join(PSDIR, W1REL), "# Eins\n\nKontakt: dora.test@example.org\n");
+        writeFileSync(join(PSDIR, W2REL), "# Zwei\n\nKontakt: emil.test@example.org\n");
+        await lauf();
+        await cdp.evaluate(`app.commands.executeCommandById(${q(`${PLUGIN_ID}:open`)}); app.workspace.rightSplit.expand(); return true;`);
+        await sleep(800);
+        const knopfJs = (rel: string): string => `Array.from(document.querySelectorAll("button[aria-label]")).find((b) => b.getAttribute("aria-label").includes(${q(rel)}))`;
+        const stand = async (): Promise<string> => JSON.stringify(await Promise.all([PERSON, SAUBER, NEU, SPAET, W1REL, W2REL].map(vault)));
+        const dateien = async (): Promise<string> => JSON.stringify(await vaultDateien(cdp));
+        const taste = async (key: string, code: number, text?: string): Promise<void> => {
+          for (const type of ["keyDown", "keyUp"]) {
+            await cdp.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code, ...(text && type === "keyDown" ? { text } : {}) });
+          }
+        };
+        const offen = `Boolean(document.querySelector(".modal.pseu-review-modal"))`;
+        const da = await cdp.evaluate<boolean>(`return Boolean(${knopfJs(W1REL)}) && Boolean(${knopfJs(W2REL)});`);
+        if (!da) {
+          for (const p of ["PS5", "PS6"]) unm(p, `kein „Prüfen“-Knopf für die wartenden Dateien (Vault: ${await dateien()})`);
+        } else {
+          // Vom vorhergehenden fokussierbaren Element der Ansicht aus per Tab auf den Knopf.
+          await cdp.evaluate(`
+            const ziel = ${knopfJs(W1REL)};
+            const wurzel = ziel.closest(".workspace-leaf-content");
+            const alle = Array.from(wurzel.querySelectorAll("button, summary, input, [tabindex]")).filter((e) => e.tabIndex >= 0);
+            (alle[0] === ziel ? wurzel : alle[0]).focus();
+            return true;
+          `);
+          let tabs = 0;
+          while (tabs < 40 && !(await cdp.evaluate<boolean>(`return document.activeElement === ${knopfJs(W1REL)};`))) { await taste("Tab", 9); tabs++; }
+          const erreicht = tabs < 40;
+          const vorher = await stand(), vorherDateien = await dateien();
+          await taste("Enter", 13, "\r");
+          const fenster = Boolean(await pollUntil<boolean>(cdp, `return ${offen};`, 8000, 200));
+          await bild(cdp, "21-pruefen-fenster");
+          await taste("Escape", 27);
+          await warteRenderer(cdp, `!${offen} && ${P}.running !== true`, 15000, 100);
+          await sleep(800);
+          rec("PS5", erreicht && fenster && (await stand()) === vorher && (await dateien()) === vorherDateien,
+            `Tab-Schritte ${tabs} (erreicht ${erreicht}) · Fenster per Enter ${fenster} · Vault nach Abbrechen unverändert ${(await stand()) === vorher && (await dateien()) === vorherDateien}`);
+
+          await cdp.evaluate(`${knopfJs(W1REL)}.focus(); return true;`);
+          await taste("Enter", 13, "\r");
+          const fenster2 = Boolean(await pollUntil<boolean>(cdp, `return Boolean(document.querySelector(".modal.pseu-review-modal .modal-button-container button"));`, 8000, 200));
+          if (fenster2) await clickReal(cdp, `Array.from(document.querySelectorAll(".modal.pseu-review-modal .modal-button-container button")).pop()`);
+          await warteRenderer(cdp, `!${offen} && ${P}.running !== true`, 30000, 100);
+          await sleep(800);
+          const eins = await vault(W1REL), zwei = await vault(W2REL);
+          const vorherWerte = JSON.parse(vorher) as (string | null)[];
+          const andere = JSON.stringify((JSON.parse(await stand()) as (string | null)[]).filter((_, i) => i !== 4)) === JSON.stringify(vorherWerte.filter((_, i) => i !== 4));
+          const neueDateien = (JSON.parse(await dateien()) as string[]).filter((f) => !(JSON.parse(vorherDateien) as string[]).includes(f));
+          rec("PS6", fenster2 && eins !== null && !eins.includes("dora.test") && zwei === null && andere && JSON.stringify(neueDateien) === JSON.stringify([W1REL]),
+            `Fenster ${fenster2} · warte-eins: ${q(eins?.slice(0, 80))} · warte-zwei geschrieben ${zwei !== null} · andere unverändert ${andere} · neue Dateien ${q(neueDateien)}`);
+          await bild(cdp, "22-pruefen-danach");
+        }
       }
       await modus("off");
       await cdp.evaluate(`await app.plugins.disablePlugin("pseudonymizer"); return true;`);
       await setzeWurzel(cdp, port, MAIN);
     }
+
+    const m4 = await cdp.evaluate<string>(`
+      await app.vault.adapter.write("m4-datei.md", "x");
+      try { const s = await app.vault.adapter.stat("m4-datei.md/kind.md"); return "kein Fehler, stat = " + JSON.stringify(s); }
+      catch (e) { return "wirft " + (e && e.code ? e.code : "") + " " + String(e && e.message).slice(0, 80); }
+      finally { await app.vault.adapter.remove("m4-datei.md"); }
+    `);
+    rec("M4", true, m4);
 
     await cdp.evaluate(`window.__smoke && window.__smoke.undo && window.__smoke.undo(); return true;`);
     await schliesseEinstellungen(cdp).catch(() => undefined);
