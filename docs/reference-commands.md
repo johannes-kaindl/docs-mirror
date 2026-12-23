@@ -27,6 +27,7 @@ Open the command palette to run them. The plugin is desktop-only; on a phone it 
 | **Run plan** (Plan ausführen) | a plan waits for confirmation | Opens the dialog "Run the plan?" (Plan ausführen?); the button in the dialog writes. |
 | **Sync now** next to **Run plan** | a plan waits for confirmation | Builds the plan again from the current state. |
 | **Cancel** (Abbrechen) | a run is in progress | Stops the run. The file being written is finished, files already written stay in place, and the record keeps what was written. |
+| **Review** (Prüfen), one per held file | a file is held back as waiting for review | Runs a sync in which the Pseudonymizer opens its review window for that file; it is written afterwards. |
 | **Open settings** (Einstellungen öffnen) | the plugin is not set up | Opens the settings of the plugin. |
 | **Overwrite all** (Alle überschreiben), **Overwrite none** (Keine überschreiben) | a group has conflicts that may be overwritten | Ticks all of them, or clears all ticks. |
 

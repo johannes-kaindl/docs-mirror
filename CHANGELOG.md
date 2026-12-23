@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- A file that waits for the pseudonymizer review has a **Review** button in the sidebar; after your decision it is written.
+
 ## [0.7.3] — 2026-12-23
 
 ### Fixed

@@ -596,10 +596,14 @@ async function main(): Promise<void> {
       await sleep(400);
       const fehlerNotiz = await ctx9.s.evaluate<string | null>(`const n = document.querySelector(".dmr-field-note.is-error"); return n ? (n.textContent || "") : null;`);
       const wurzelNachFehler = await cdp.evaluate<string>(`return ${P}.root;`);
+      await fuelleFeld(ctx9, "Source root", "~/docs");
+      await sleep(400);
+      const tildeNotiz = await ctx9.s.evaluate<string | null>(`const n = document.querySelector(".dmr-field-note.is-error"); return n ? (n.textContent || "") : null;`);
+      const wurzelNachTilde = await cdp.evaluate<string>(`return ${P}.root;`);
       await fuelleFeld(ctx9, "Source root", MAIN);
       await sleep(400);
-      rec("O9d", fehlerNotiz !== null && /must be absolute/.test(fehlerNotiz) && wurzelNachFehler === MAIN,
-        `Hinweiszeile nach relativem Pfad: ${q(fehlerNotiz)} · Wurzel unverändert=${wurzelNachFehler === MAIN}`);
+      rec("O9d", fehlerNotiz !== null && /must be absolute/.test(fehlerNotiz) && wurzelNachFehler === MAIN && tildeNotiz !== null && /with ~ is not supported/.test(tildeNotiz) && wurzelNachTilde === MAIN,
+        `Hinweiszeile nach relativem Pfad: ${q(fehlerNotiz)} · nach „~/docs“: ${q(tildeNotiz)} · Wurzel unverändert=${wurzelNachFehler === MAIN && wurzelNachTilde === MAIN}`);
 
       // Schalter: echter Klick auf den Schalter „Dot folders“ (ändert den Fingerabdruck nicht dauerhaft: wir klicken zweimal).
       const vorS = await cdp.evaluate<boolean>(`return ${P}.settings.includeDotFolders;`);
@@ -995,6 +999,17 @@ async function main(): Promise<void> {
     const mNachJ = await geraetWert(cdp, "manifest");
     rec("J", jStatus && /source is empty\. Nothing was deleted/.test(jNotice) && JSON.stringify(vorI) === JSON.stringify(nachJ) && mVorI !== null && mVorIAnzahl > 0 && mVorI === mNachJ && (jAnsicht.error ?? "").includes("the source is empty"),
       `Status ${q(jAnsicht.statusText)} · Fehlerzeile ${q(jAnsicht.error)} · Notice ${q(jNotice)} · Vault ${nachJ.length} Dateien, gleich=${JSON.stringify(vorI) === JSON.stringify(nachJ)} · Manifest unverändert=${mVorI === mNachJ} (${mVorIAnzahl} Einträge vorher)`);
+    console.log("\nJ3 · Wurzel ist eine Datei statt eines Ordners");
+    const wDatei = await setzeWurzel(cdp, port, join(MAIN, "repo-alpha/docs/data.json"));
+    await clearNotices(cdp);
+    await klick(cdp, PRIMAER);
+    const dStatus = await warteStatus(cdp, "Source unreachable", 15000);
+    await sleep(300);
+    const dNotice = await notices(cdp);
+    const nachD = await vaultDateien(cdp);
+    const mNachD = await geraetWert(cdp, "manifest");
+    rec("J3", wDatei.ok && dStatus && /Nothing was deleted/.test(dNotice) && JSON.stringify(vorI) === JSON.stringify(nachD) && mVorI !== null && mVorI === mNachD,
+      `Wurzel ${wDatei.ok ? "gesetzt" : "NICHT gesetzt"} · Status ${dStatus ? "\"Source unreachable\"" : "NICHT erreicht"} · Notice ${q(dNotice)} · Vault gleich=${JSON.stringify(vorI) === JSON.stringify(nachD)} · Manifest unverändert=${mVorI === mNachD}`);
     // Zurück auf die echte Quelle: nichts wurde verloren, der Lauf braucht keine Bestätigung.
     await setzeWurzel(cdp, port, MAIN);
     await klick(cdp, PRIMAER);
