@@ -28,6 +28,7 @@ describe("DocsMirrorPlugin (Verdrahtung)", () => {
     expect(findVendoredCss("src/vendor").map((v) => v.name).sort()).toEqual([
       "DOCS_MIRROR_CSS",
       "LINE_LIST_CSS",
+      "MODAL_TITLE_CSS",
       "PLAN_CARD_CSS",
       "SEGMENTED_CONTROL_CSS",
       "SETTINGS_OVERVIEW_CSS",
