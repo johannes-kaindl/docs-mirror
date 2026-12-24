@@ -104,6 +104,7 @@ const PUNKTE = [
   "J Wurzel auf leeren Ordner: blockiert, nichts gelöscht, Manifest bleibt",
   "I2 Quelle verschwindet bei unverändertem Fingerabdruck (kein Wurzelwechsel, keine Bestätigungspflicht): blockiert, Vault und Manifest bleiben",
   "J2 Alle Treffer verschwinden bei bestehender Wurzel und unverändertem Fingerabdruck: blockiert, Vault und Manifest bleiben",
+  "J3 Wurzel ist eine Datei statt eines Ordners: blockiert, nichts gelöscht, Manifest bleibt",
   "O11 Wurzel „/“: Warnung sichtbar (kein Lauf)",
   "O12 Platform.isDesktopApp false: Notice statt fs-Zugriff",
   "K Statuszeile in jedem Zustand: Text, Icon (svg) und aria-label, Klasse zum Zustand",
