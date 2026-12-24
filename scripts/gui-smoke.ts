@@ -1671,9 +1671,16 @@ async function main(): Promise<void> {
             (alle[0] === ziel ? wurzel : alle[0]).focus();
             return true;
           `);
+          // Die Gruppe ist zugeklappt: erst ihre Zeile (summary) per Tab erreichen und mit Enter öffnen, dann weiter zum Knopf.
           let tabs = 0;
-          while (tabs < 40 && !(await cdp.evaluate<boolean>(`return document.activeElement === ${knopfJs(W1REL)};`))) { await taste("Tab", 9); tabs++; }
-          const erreicht = tabs < 40;
+          const tabBis = async (ziel: string): Promise<boolean> => {
+            while (tabs < 40 && !(await cdp.evaluate<boolean>(`return document.activeElement === ${ziel};`))) { await taste("Tab", 9); tabs++; }
+            return cdp.evaluate<boolean>(`return document.activeElement === ${ziel};`);
+          };
+          const zeile = `${knopfJs(W1REL)}.closest("details").querySelector("summary")`;
+          const offenJs = `${knopfJs(W1REL)}.closest("details").open`;
+          if (!(await cdp.evaluate<boolean>(`return ${offenJs};`)) && (await tabBis(zeile))) { await taste("Enter", 13, "\r"); await sleep(300); }
+          const erreicht = (await cdp.evaluate<boolean>(`return ${offenJs};`)) && (await tabBis(knopfJs(W1REL)));
           const vorher = await stand(), vorherDateien = await dateien();
           await taste("Enter", 13, "\r");
           const fenster = Boolean(await pollUntil<boolean>(cdp, `return ${offen};`, 8000, 200));
