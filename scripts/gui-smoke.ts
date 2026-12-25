@@ -1310,7 +1310,8 @@ async function main(): Promise<void> {
       const imVaultM = dateienM.filter((x) => x.startsWith("bigrepo/"));
       const lastM = await geraetWert(cdp, "last");
       const fpM = await geraetWert(cdp, "fingerprint");
-      const stehtStill = z1 === z2 && z2 === z3;
+      // Den Abbruch prüft der Lauf vor jeder Datei (`mirror-apply`), die gerade angefangene schreibt er fertig. Sie darf nach dem Entladen noch dazukommen, eine zweite nicht.
+      const stehtStill = z2 - z1 <= 1 && z2 === z3;
       if (!laeuft || z3 >= BIG_COUNT) {
         unm("M", `Gegenstand nicht erreicht: der Lauf war nicht mitten im Gang (Fortschritt gesehen=${laeuft}, ${z3} von ${BIG_COUNT} Dateien nach dem Entladen)`);
         unm("O5", "wie M: kein Entladen mitten im Lauf");

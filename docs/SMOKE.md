@@ -37,7 +37,7 @@ Nachlauf 2026-10-29 gegen HEAD ad71616 (main.js md5 c4f18d456806ff81a362bf17b1fa
 - `L`, `L2` Aktionszeile bei 276, 196 und 116 px Breite erreichbar (bei 116 px brechen die Knöpfe um), Körper rollt darunter; Gegenprobe mit überdeckendem Körper wird rot.
 - `O2` `<details>`: Auf- und Zuklappen überlebt `notify()`, Scrollposition bleibt (600 px, Abweichung 0).
 - `N0`, `N`, `O6` Startlauf: Schalter aus kein Lauf; Schalter an kein Modal, Notice „Sync needs confirmation“; Ladezeit 7 ms, Lauf beginnt nach 2026 ms, größter Ruckler der Oberfläche 27 ms bei einer Quelle mit 4000 Dateien.
-- `M`, `O5` Entladen mitten im Lauf: der Lauf endet (532 von 4000 Dateien), kein Temp-Rest, keine halbe Datei, das Teil-Manifest trägt genau die geschriebenen Dateien.
+- `M`, `O5` Entladen mitten im Lauf: der Lauf endet (532 von 4000 Dateien), kein Temp-Rest, keine halbe Datei, das Teil-Manifest trägt genau die geschriebenen Dateien. Die Datei, die beim Entladen gerade geschrieben wird, darf noch fertig werden (höchstens eine), danach steht der Lauf.
 - `O7`, `O8` Wurzelwechsel mitten im Lauf: der Lauf liest den alten Baum zu Ende; Wurzelwechsel in der Wartephase: der bestätigte Lauf wartet erneut mit dem Grund „Settings changed“, im Vault wird nichts gelöscht.
 
 - `Q1` Wurzel als Symlink auf das Staging-Verzeichnis (Elternordner des Vaults; nur Vault und eine echte Q1-Quelle werden betreten, die übrigen Staging-Ordner stehen in `excludedNames`): bestätigter Lauf, keine Datei unter `docs-mirror/` im Vault (Vault-Kopien nicht als Quelle gelesen), die echte Quelldatei gespiegelt, zweiter Lauf 0 neu und 0 geändert, Vault-Dateizahl gleich.
