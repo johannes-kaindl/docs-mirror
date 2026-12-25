@@ -7,10 +7,24 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Review** next to each file that waits for review under **Not written** opens the review window of the Pseudonymizer for that one file. Once you have decided, the file is written; if you close the window or something in the file still cannot be checked, it stays held back.
+- The sidebar names folder patterns that cannot be read and are ignored. Before, only the settings said so.
 
 ### Changed
 
 - The command **Open sync sidebar** is now called **Open sidebar**. Hotkeys you assigned keep working.
+
+### Fixed
+
+- A ticked conflict is overwritten only if the file in the vault still has the content the plan was built from. A file that cannot be read is left as it is and reported.
+- The total size limit now also counts mirrored files whose source folder cannot be read at the moment.
+- A file that could not be written no longer leaves new empty folders behind.
+- A folder pattern with many stars no longer freezes the window.
+- An opened list under **Not written** stays open after the next sync.
+- A setting you change at the moment a settings file arrives from another device is no longer set back to its older value.
+
+### Security
+
+- With **Pseudonymize** on, properties whose name contains letters such as ä or é are now read and pseudonymized. Before, **If available** left their value in plain text and **Required** held the file back. Files that were already mirrored stay as they are until they change or you run **Check mirrored files again**.
 
 ## [0.7.3] — 2026-12-23
 
