@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-25
+
 ### Added
 
 - **Review** next to each file that waits for review under **Not written** opens the review window of the Pseudonymizer for that one file. Once you have decided, the file is written; if you close the window or something in the file still cannot be checked, it stays held back.
