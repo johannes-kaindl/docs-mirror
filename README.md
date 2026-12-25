@@ -60,7 +60,7 @@ Step by step with the reasons behind it: [Getting started](https://github.com/jo
 
 ### Commands
 
-- **Open sync sidebar:** opens the sidebar. A ribbon icon does the same.
+- **Open sidebar:** opens the sidebar. A ribbon icon does the same.
 - **Sync docs now:** runs a sync. The sidebar button does the same.
 - **Show sync plan:** opens the sidebar with a plan that is waiting for confirmation. If no plan is waiting, it says so. **Check mirrored files again** appears while **Pseudonymize** is on: it checks unchanged files again, for names the table learned after they were mirrored. All commands, buttons and messages: [docs/reference-commands.md](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-commands.md).
 

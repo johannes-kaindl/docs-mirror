@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.1, src/ts/pure/mirror-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.145.0, src/ts/pure/mirror-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror, one run: load the device state, scan, plan, safeguards, ask (`waiting`) or apply, store the result. One run at a time; `run` and
  *  `execute` never throw on a failing source or store. `MirrorRunInfo.error` holds the stable codes `notice.failed`, `notice.partial`,
  *  `notice.pseudonymizerStopped`, `notice.aborted`, `notice.blocked.empty` and `status.unreachable` (stored on devices, so they keep their origin's spelling). Pure.

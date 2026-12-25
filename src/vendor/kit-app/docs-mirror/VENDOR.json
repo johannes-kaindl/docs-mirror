@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.161.1",
-  "sha": "5adadc3",
+  "version": "0.168.0",
+  "sha": "80a98d1",
   "vendored": "index.ts, strings.ts, styles.ts, settings.ts, view-model.ts, types.ts, cli.ts, confirm-run.ts, controller.ts, device-state.ts, plan-view.ts, settings-tab.ts, vault-io.ts, view.ts, protect.ts",
   "license": "AGPL-3.0-or-later"
 }

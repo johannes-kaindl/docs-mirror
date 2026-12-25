@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.1, src/ts/pure/mirror-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.145.0, src/ts/pure/mirror-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror, the plan: compares scan, manifest and target (`MirrorVaultPort`) and names per path what a run would do; writes nothing.
  *  Also the safeguards on a plan (`checkMirrorGuards`) and the fingerprint of the settings that decide what is mirrored. Pure.
  *  Origin: obsidian-kit `apps/docs-mirror/core/{plan,guards,fingerprint}.ts` (Welle 48); the grouping by folded name and the check for unreadable
@@ -45,7 +45,8 @@ export interface MirrorPlanItem {
    *  vault-modified, conflict und vault-only/orphan-modified. Task 8 ruft damit remove/replace auf, nicht mit `path`. */
   vaultPath?: string;
   /** The vault file at `vaultPath` as the plan saw it (`hash` only where the plan read it). `applyMirrorPlan` looks again
-   *  before it overwrites or deletes, and leaves a file that no longer matches. */
+   *  before it overwrites or deletes, and leaves a file that no longer matches. A `conflict` or `vault-modified` file without
+   *  a hash (plan without `seen`, unreadable while planning) is never overwritten. */
   seen?: MirrorSeenFile;
 }
 
@@ -58,7 +59,7 @@ export interface MirrorPlan {
    *  (Fortschritt/Anzeige). `conflict` zählt NICHT, er wird erst auf ausdrücklichen Klick geschrieben. */
   totalBytes: number;
   /** Größe des gespiegelten Vaults nach dem Lauf: Summe von `src.size` über ALLE Items mit Quelle (new, changed,
-   *  unchanged, vault-modified, conflict). Dagegen prüft `checkMirrorGuards` die Gesamtgröße. */
+   *  unchanged, vault-modified, conflict), dazu die ungeprüft liegen bleibenden Einträge (`unchecked`, ihre letzte Quellgröße). Dagegen prüft `checkMirrorGuards` die Gesamtgröße. */
   mirrorBytes: number;
   skipped: MirrorScanResult["skipped"];
   sourceState: MirrorScanResult["state"];
@@ -120,6 +121,7 @@ export async function buildMirrorPlan(input: {
   const items: MirrorPlanItem[] = [];
   const forget: string[] = [];
   let unchecked = 0;
+  let uncheckedBytes = 0;
 
   /** Hash der Quelldatei; `null`, wenn sie sich nicht lesen lässt (EACCES, verschwunden): die Datei wird ein Konflikt
    *  `unreadable`, der MirrorPlan bricht nicht ab. */
@@ -194,7 +196,11 @@ export async function buildMirrorPlan(input: {
     if (!old) {
       // Fremde Datei am Zielpfad: gleiche Größe wie die Quelle ist Voraussetzung für gleichen Inhalt.
       if (st.size !== src.size) {
-        items.push({ path, cls: "conflict", src, vaultPath: real, seen: seenFile(st) });
+        // Hashed because a released conflict is overwritten: size and time alone would miss a same-size edit that keeps the time.
+        // A file that cannot be read stays without hash, and `applyMirrorPlan` then leaves it alone.
+        let found: string | undefined;
+        try { found = hashOf(await vault.read(real)); } catch { found = undefined; }
+        items.push({ path, cls: "conflict", src, vaultPath: real, seen: seenFile(st, found) });
         continue;
       }
       const vh = hashOf(await vault.read(real));
@@ -248,6 +254,7 @@ export async function buildMirrorPlan(input: {
     if (scan.state !== "ok") continue;
     if (notChecked(e.path)) {
       unchecked++;
+      if (exact !== undefined) uncheckedBytes += e.srcSize; // liegt die Datei noch im Vault, zählt sie zu seiner Größe
       continue;
     }
     const st = exact !== undefined ? await vault.stat(exact) : null;
@@ -274,7 +281,7 @@ export async function buildMirrorPlan(input: {
   forget.sort();
   const counts = emptyCounts();
   let totalBytes = 0;
-  let mirrorBytes = 0;
+  let mirrorBytes = uncheckedBytes;
   for (const it of items) {
     counts[it.cls]++;
     if (privacy && mode === "if-available" && it.src && splitFileName(it.path).ext !== "md" && (it.cls === "new" || it.cls === "changed" || it.cls === "vault-modified")) privacy.plainOther++;

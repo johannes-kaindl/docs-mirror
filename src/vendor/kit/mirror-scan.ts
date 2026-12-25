@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.1, src/ts/pure/mirror-scan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.145.0, src/ts/pure/mirror-scan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror of a folder tree, part 1: scan the source through a port. Depth first, patterns decide which folders count, collisions of the target
  *  paths are reported instead of resolved. Pure: the port does the I/O. Family: `mirror-manifest`, `mirror-plan`, `mirror-apply`, `mirror-run`, `mirror-vault`.
  *  Origin: obsidian-kit `apps/docs-mirror/core/scan.ts` (Welle 48); collision grouping is linear now (it copied the group per member). */
@@ -57,11 +57,8 @@ export interface MirrorScanResult {
    *  ORIGINALNAMEN der Quelle (vor NFC), damit eine NFD/NFC-Kollision im selben Ordner zwei unterscheidbare Pfade zeigt.
    *  Task 6 vergleicht zum Abgleich mit NFC und Kleinschreibung. */
   collisions: string[][];
-  /** Ordner, deren `readdir` geworfen hat (NFC-Pfad). */
+  /** Ordner, deren `readdir` geworfen hat (NFC-Pfad). Manifest-Einträge darunter gelten als „nicht geprüft“, aus ihnen folgt nie eine Löschung. */
   unreadable: string[];
-  /** true, sobald `unreadable` nicht leer ist. Task 6 darf bei incomplete keine Löschung ableiten;
-   *  Manifest-Einträge unter einem unreadable-Präfix gelten als „nicht geprüft“. */
-  incomplete: boolean;
   /** Muster, die die Kit-Engine nicht liest; der Scan läuft ohne sie weiter. */
   invalidPatterns: string[];
 }
@@ -101,7 +98,6 @@ export async function scanMirrorSource(
     skipped: { symlinks: 0, tooBig: 0, otherType: 0 },
     collisions: [],
     unreadable: [],
-    incomplete: false,
     invalidPatterns: parsed.invalid,
   };
 
@@ -151,7 +147,6 @@ export async function scanMirrorSource(
     return result;
   }
   await walk("", "", false, rootEntries);
-  result.incomplete = result.unreadable.length > 0;
 
   // Kollisionen über die ganzen Zielpfade der gesammelten Dateien (fängt Datei- und Ordnerebene).
   const groups = new Map<string, { file: MirrorSourceFile; raw: string }[]>();

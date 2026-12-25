@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ConfirmReason, HeldFile, HeldPlace, HoldReason, Plan, PlanClass, PlanItem, RunInfo, RunStatus } from "./types";
 import { MIRROR_PRIVACY_COUNT_KEYS } from "../../../kit/mirror-run";
 import type { MirrorRunCounts } from "../../../kit/mirror-apply";
@@ -8,6 +8,8 @@ import { t, tn, type StringKey } from "../strings";
 
 /** Mehr Pfade zeigt eine Gruppe nie: eine Gruppe mit tausenden Pfaden friert die Ansicht sonst ein. */
 export const MAX_PATHS_PER_GROUP = 200;
+/** So viele unlesbare Muster nennt der Hinweis beim Namen; die Zeile steht in einer schmalen Seitenleiste. */
+const MAX_NAMED_PATTERNS = 5;
 
 /** Teilmenge der `StatusPhase` aus `obsidian/status-indicator`; ein Lauf kennt keinen leeren Ausgangszustand ohne Symbol. */
 export interface HeldGroup { id: HoldReason; label: string; paths: string[]; more: string | null; notes?: Record<string, string> }
@@ -32,8 +34,7 @@ export interface ViewGroup {
   /** `nur im Vault` steht getrennt von den Gruppen, die der Lauf anfasst. */
   separate: boolean;
   hint: string | null;
-  /** Höchstens `MAX_PATHS_PER_GROUP` Pfade; `rows` ist dieselbe Liste mit Notiz und Überschreibbarkeit. */
-  paths: string[];
+  /** Höchstens `MAX_PATHS_PER_GROUP` Zeilen. */
   rows: GroupRow[];
   /** „… und N weitere“, wenn gekappt wurde. */
   more: string | null;
@@ -50,7 +51,8 @@ export interface ViewModel {
   /** Die Karte des letzten Laufs ist nur sichtbar, solange kein Lauf läuft: sonst zeigte sie den vorigen Lauf neben dem laufenden. */
   showResult: boolean;
   lastError: string | null;
-  counters: MirrorRunCounts | null;
+  /** Ordnermuster, die der Scan nicht liest und auslässt, als Satz; `null`, wenn alle lesbar sind. */
+  patternNote: string | null;
   counterRows: { key: keyof MirrorRunCounts; label: string; value: number }[];
   hasPlan: boolean;
   groups: ViewGroup[];
@@ -79,6 +81,8 @@ export interface ViewModelInput {
   waiting: boolean;
   reasons?: ConfirmReason[];
   held?: readonly HeldFile[];
+  /** Zeilen der Ordnermuster, die sich nicht lesen lassen (dieselbe Prüfung wie im Scan). */
+  invalidPatterns?: readonly string[];
 }
 
 const STATUS_LOOK: Record<RunStatus, { phase: ViewStatusPhase; key: StringKey }> = {
@@ -168,7 +172,6 @@ function groupOf(cls: PlanClass, items: PlanItem[], held: ReadonlyMap<string, He
     open: OPEN.has(cls),
     separate: cls === "vault-only",
     hint: hintKey === undefined ? null : t(hintKey),
-    paths: shown.map((i) => i.path),
     rows: shown.map((i) => rowOf(i, held)),
     more: rest > 0 ? t("plan.more", rest) : null,
   };
@@ -222,6 +225,13 @@ function planParts(plan: Plan, held: ReadonlyMap<string, HeldFile>): { groups: V
   return { groups, notes };
 }
 
+function patternNote(invalid: readonly string[]): string | null {
+  if (invalid.length === 0) return null;
+  const rest = invalid.length - MAX_NAMED_PATTERNS;
+  const named = invalid.slice(0, MAX_NAMED_PATTERNS).join(", ");
+  return tn("view.invalidPatterns", invalid.length, rest > 0 ? `${named} ${t("plan.more", rest)}` : named);
+}
+
 function primaryOf(status: RunStatus, waiting: boolean): { primary: PrimaryAction; label: StringKey; secondary: "sync" | null } {
   if (status === "running") return { primary: "cancel", label: "view.cancel", secondary: null };
   if (status === "not-configured") return { primary: "settings", label: "view.openSettings", secondary: null };
@@ -248,7 +258,7 @@ export function buildViewModel(input: ViewModelInput, fmt: { time(ms: number): s
     lastRunTime: last === null ? null : fmt.time(last.at),
     showResult: last !== null && input.status !== "running",
     lastError: last !== null && !last.ok && last.error !== undefined ? t(KNOWN_ERRORS.has(last.error) ? (last.error as StringKey) : "notice.failed") : null,
-    counters: last === null ? null : last.counts,
+    patternNote: patternNote(input.invalidPatterns ?? []),
     // Die Zähler des Pseudonymisierens erscheinen nur, wenn sie etwas zählen: wer es nicht nutzt, sieht die Karte wie bisher.
     counterRows: last === null ? [] : [...COUNTER_KEYS, ...MIRROR_PRIVACY_COUNT_KEYS.filter((k) => (last.counts[k] ?? 0) > 0)].map((key) => ({ key, label: t(`count.${key}`), value: last.counts[key] ?? 0 })),
     held: input.plan === null && input.status !== "running" ? heldGroups(input.held ?? []) : [],

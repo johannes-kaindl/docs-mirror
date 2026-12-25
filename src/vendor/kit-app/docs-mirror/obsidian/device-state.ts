@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/obsidian/device-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/device-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { DeviceState, Manifest, RunInfo } from "../core/types";
 import { parseMirrorManifest } from "../../../kit/mirror-manifest";
 import { parseMirrorRunInfo } from "../../../kit/mirror-run";

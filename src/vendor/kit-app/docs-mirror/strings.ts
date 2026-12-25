@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Docs Mirror (UI-STANDARD §10): EN kanonisch, DE vollständig (der Typ erzwingt die Schlüsselmenge, `tests/apps/docs-mirror/strings.test.ts` die Platzhalter).
  *  Platzhalter sind positional ({0}, {1}, …), wie im Kit-`t`. Zählformen: `<base>.one` bei genau 1, sonst `<base>.many`; `tn` wählt die Form. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`). */
 import { typedI18n } from "../../kit/i18n";
@@ -59,6 +59,8 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "plan.notReady.required": "The pseudonymizer is not ready: no Markdown file would be written.",
   "plan.notReady.if-available": "The pseudonymizer is not ready: Markdown files are written as plain text.",
 
+  "held.review": "Review",
+  "held.reviewAria": "Review {0}",
   "held.waiting.one": "{0} file waiting for review",
   "held.waiting.many": "{0} files waiting for review",
   "held.unverifiable.one": "{0} file not checkable",
@@ -112,6 +114,8 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "view.comparing": "Comparing files: {0} of {1}",
   "view.planHeading": "Sync plan",
   "view.heldHeading": "Not written",
+  "view.invalidPatterns.one": "{0} folder pattern cannot be read and is ignored: {1}",
+  "view.invalidPatterns.many": "{0} folder patterns cannot be read and are ignored: {1}",
   "view.overwrite": "Overwrite",
   "view.overwriteAll": "Overwrite all",
   "view.overwriteNone": "Overwrite none",
@@ -176,6 +180,8 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "notice.partial": "Sync finished with errors: some files were skipped.",
   "notice.aborted": "The last sync was cancelled while writing; files not yet written follow on the next sync.",
   "notice.pseudonymizerStopped": "Sync stopped: the pseudonymizer is not available. Nothing unchecked was written.",
+  "notice.reviewStale": "The source or the settings changed since the last sync. Sync first, then review.",
+  "notice.reviewGone": "This file no longer waits for review. Sync again.",
   "notice.pseudonymizerNotReady": "The pseudonymizer is not ready. Nothing was checked again.",
   "notice.held.one": "{0} file was not written: it waits for review or cannot be checked.",
   "notice.held.many": "{0} files were not written: they wait for review or cannot be checked.",
@@ -241,6 +247,8 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "plan.notReady.required": "Der Pseudonymizer ist nicht bereit: Es würde keine Markdown-Datei geschrieben.",
   "plan.notReady.if-available": "Der Pseudonymizer ist nicht bereit: Markdown-Dateien werden im Klartext geschrieben.",
 
+  "held.review": "Prüfen",
+  "held.reviewAria": "{0} prüfen",
   "held.waiting.one": "{0} Datei wartet auf Prüfung",
   "held.waiting.many": "{0} Dateien warten auf Prüfung",
   "held.unverifiable.one": "{0} Datei nicht prüfbar",
@@ -294,6 +302,8 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "view.comparing": "Dateien vergleichen: {0} von {1}",
   "view.planHeading": "Sync-Plan",
   "view.heldHeading": "Nicht geschrieben",
+  "view.invalidPatterns.one": "{0} Ordnermuster ist nicht lesbar und wird ignoriert: {1}",
+  "view.invalidPatterns.many": "{0} Ordnermuster sind nicht lesbar und werden ignoriert: {1}",
   "view.overwrite": "Überschreiben",
   "view.overwriteAll": "Alle überschreiben",
   "view.overwriteNone": "Keine überschreiben",
@@ -358,6 +368,8 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "notice.partial": "Lauf mit Fehlern beendet: Einige Dateien wurden übersprungen.",
   "notice.aborted": "Der letzte Lauf wurde beim Schreiben abgebrochen; noch nicht geschriebene Dateien folgen beim nächsten Lauf.",
   "notice.pseudonymizerStopped": "Lauf angehalten: Der Pseudonymizer ist nicht verfügbar. Es wurde nichts Ungeprüftes geschrieben.",
+  "notice.reviewStale": "Quelle oder Einstellungen haben sich seit dem letzten Lauf geändert. Erst synchronisieren, dann prüfen.",
+  "notice.reviewGone": "Diese Datei wartet nicht mehr auf Prüfung. Synchronisiere neu.",
   "notice.pseudonymizerNotReady": "Der Pseudonymizer ist nicht bereit. Nichts wurde erneut geprüft.",
   "notice.held.one": "{0} Datei wurde nicht geschrieben: Sie wartet auf Prüfung oder ist nicht prüfbar.",
   "notice.held.many": "{0} Dateien wurden nicht geschrieben: Sie warten auf Prüfung oder sind nicht prüfbar.",

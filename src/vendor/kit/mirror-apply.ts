@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.1, src/ts/pure/mirror-apply.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.145.0, src/ts/pure/mirror-apply.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror, apply a plan: all deletions first, then all writes; per file a temporary file, checked against the bytes read, then swapped in.
  *  The failure mode is "file missing", never "file half". Deletes only what the manifest holds. An optional privacy transform (`MirrorProtector`)
  *  can change or hold back markdown files. Pure: every effect goes through `MirrorApplyIo`. Origin: obsidian-kit
@@ -165,21 +165,23 @@ export async function applyMirrorPlan<Stop extends string = string, Place = unkn
 
   /** Looks at the target again right before it goes: between plan and apply lies the run itself (the preview is covered by the runner, which compares `seen`). `"absent"` when
    *  nothing is there, `"same"` when the file is still what the plan saw (size and time, then the bytes against the hash the plan
-   *  or the manifest holds), else `"changed"`. A target that cannot be read is `"changed"`. */
-  async function lookAgain(it: MirrorPlanItem, target: string): Promise<"absent" | "same" | "changed"> {
+   *  or the manifest holds), else `"changed"`. `"unreadable"` when it cannot be read now, or the plan has no hash to compare a
+   *  `conflict` or `vault-modified` file with (it could not read it). */
+  async function lookAgain(it: MirrorPlanItem, target: string): Promise<"absent" | "same" | "changed" | "unreadable"> {
     try {
       const st = await io.vault.stat(target);
       if (st === null) return "absent";
       if (st.kind !== "file" || it.vaultPath === undefined) return "changed";
       if (it.seen && (st.size !== it.seen.size || st.mtime !== it.seen.mtime)) return "changed";
       // Only `changed` and `delete` expect the manifest's content there; a `vault-modified` or `conflict` file is meant to differ,
-      // and where the plan did not read it, size and time decide.
+      // so only the hash of the plan can tell whether it is still the same. Without one the file is left alone.
       const fromManifest = it.cls === "changed" || it.cls === "delete" ? it.entry?.vaultHash ?? it.entry?.hash : undefined;
       const expected = it.seen?.hash ?? fromManifest;
+      if (expected === undefined && (it.cls === "conflict" || it.cls === "vault-modified")) return "unreadable";
       if (expected !== undefined && sha256Hex(await io.vault.read(target)) !== expected) return "changed";
       return "same";
     } catch {
-      return "changed";
+      return "unreadable";
     }
   }
   // The plan believed size and time, the content says otherwise: with mtime 0 the next plan hashes instead of failing for ever.
@@ -188,12 +190,14 @@ export async function applyMirrorPlan<Stop extends string = string, Place = unkn
     if (e && it.seen && e.size === it.seen.size && e.mtime === it.seen.mtime) next[it.path] = { ...e, mtime: 0 };
   };
   const CHANGED = "the target changed after the plan was made and was left as it is";
+  const UNREADABLE = "the target could not be read and was left as it is";
 
   async function deleteOne(it: MirrorPlanItem): Promise<void> {
     // Nur Dateien aus dem MirrorManifest dürfen gehen.
     if (!Object.hasOwn(next, it.path)) { counts.skipped++; return; }
     const target = it.vaultPath ?? it.path;
-    if ((await lookAgain(it, target)) === "changed") { distrust(it); fail(it.path, new Error(CHANGED)); return; }
+    const seen = await lookAgain(it, target);
+    if (seen === "changed" || seen === "unreadable") { distrust(it); fail(it.path, new Error(seen === "changed" ? CHANGED : UNREADABLE)); return; }
     try {
       await io.vault.remove(target);
     } catch (e) {
@@ -258,7 +262,19 @@ export async function applyMirrorPlan<Stop extends string = string, Place = unkn
     const target = it.vaultPath ?? it.path;
     const exists = it.vaultPath !== undefined;
     const temp = `${io.vault.tempPrefix}${tempSeq++}`;
+    // Ordner, die erst dieser Schreibversuch anlegt: scheitert er, gehen sie wieder (`removeIfEmpty` lässt Gefülltes stehen).
+    const made: string[] = [];
+    const dropMade = async (): Promise<void> => {
+      try {
+        for (const d of made.reverse()) await io.vault.removeIfEmpty(d);
+      } catch { /* best effort, der Fehler des Schreibens ist schon gemeldet */ }
+    };
     try {
+      // von innen nach außen, beim ersten vorhandenen Ordner ist Schluss
+      for (const d of ancestorsOf(target).reverse()) {
+        if ((await io.vault.stat(d)) !== null) break;
+        made.unshift(d);
+      }
       const dir = ancestorsOf(target).pop();
       if (dir !== undefined) await io.vault.mkdirp(dir);
       await io.vault.writeTemp(temp, out, src.mtime);
@@ -266,14 +282,16 @@ export async function applyMirrorPlan<Stop extends string = string, Place = unkn
       if (!bytesEqual(back, out)) throw new Error("temp file does not match the source bytes");
     } catch (e) {
       await removeTemp(temp);
+      await dropMade();
       fail(it.path, e);
       return;
     }
     const found = await lookAgain(it, target);
-    if (found === "changed") {
+    if (found === "changed" || found === "unreadable") {
       await removeTemp(temp);
+      await dropMade();
       distrust(it);
-      fail(it.path, new Error(CHANGED));
+      fail(it.path, new Error(found === "changed" ? CHANGED : UNREADABLE));
       return;
     }
     try {
@@ -289,6 +307,7 @@ export async function applyMirrorPlan<Stop extends string = string, Place = unkn
       // Das Ziel fehlt jetzt (falls es vorher da war): der Eintrag entfällt, der nächste Lauf heilt es als new.
       delete next[it.path];
       await removeTemp(temp);
+      await dropMade();
       fail(it.path, e);
       return;
     }

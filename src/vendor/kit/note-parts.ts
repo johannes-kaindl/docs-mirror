@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/pure/note-parts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/pure/note-parts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Eine Notiz in die Teile für `transform` zerlegen und das Ergebnis zu EINEM neuen Gesamttext zusammensetzen (Bauplan Aufgabe 15; Spec 8.9 „Diese Notiz pseudonymisieren“).
 // Rein: kein `obsidian`-Import, kein Schreiben. Das Schreiben (ein `swapNote`) macht der Aufrufer (App `pseudonymizer`: `obsidian/note-actions.ts`).
 //
@@ -164,7 +164,7 @@ const HASH_AFTER_BLANK = /(?:^|[ \t])#/;
 
 /** Ist der Frontmatter-Block einer zerlegten Notiz VOLLSTÄNDIG an den Pseudonymizer gegangen? `splitNote` sendet nur, was es sicher zurückschreiben kann; der Rest bliebe
  *  im Klartext stehen. Wer „nichts Ungeprüftes schreiben“ zusagt, muss das vorher wissen. Geprüft wird gegen den YAML-Leser, nicht gegen den Kit-Leser allein: der übergeht zum Beispiel
- *  Schlüssel mit Umlaut ganz, sie stünden dann weder in den Teilen noch in `skipped`. Im Zweifel `false`. Schlüsselnamen selbst werden nicht geprüft.
+ *  gequotete Schlüssel ganz, sie stünden dann weder in den Teilen noch in `skipped`. Im Zweifel `false`. Schlüsselnamen selbst werden nicht geprüft.
  *
  * `reader` ist Obsidians `parseYaml`.
  *  @example frontmatterCovered(splitNote(text, parseYaml), parseYaml); // false bei verschachtelten Werten, Kommentaren, Fortsetzungszeilen */

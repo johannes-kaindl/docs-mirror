@@ -1,10 +1,10 @@
 {
   "source": "code-kit",
-  "version": "0.131.1",
-  "sha": "b8a9e18",
-  "vendored": "i18n.ts, ignore.ts, sha256.ts, cooperative-yield.ts, busy-guard.ts, format-bytes.ts, rel-path.ts, fold-case.ts, split-list.ts, ensure-dir.ts, settings_schema.ts, num.ts, bytes-equal.ts, is-record.ts, error-message.ts, settings.ts, cli-contract.ts, code-spans.ts, critic-markup.ts, fences.ts, regexp-escape.ts, replaceable-spans.ts, text-window.ts, fence-body.ts, fnv1a.ts, iso-date.ts, placeholder.ts, rotation.ts, run-manifest.ts, crop.ts, filename-template.ts, frontmatter-field.ts, list-summary.ts, mirror-apply.ts, mirror-manifest.ts, mirror-plan.ts, mirror-run.ts, mirror-scan.ts, mirror-vault.ts, path-location.ts, string-list.ts, timeout.ts, validate-input.ts, macrotask-pause.ts",
+  "version": "0.145.0",
+  "sha": "0a21b37",
+  "vendored": "i18n.ts, ignore.ts, sha256.ts, cooperative-yield.ts, busy-guard.ts, format-bytes.ts, rel-path.ts, fold-case.ts, split-list.ts, ensure-dir.ts, settings_schema.ts, num.ts, bytes-equal.ts, is-record.ts, error-message.ts, settings.ts, cli-contract.ts, code-spans.ts, critic-markup.ts, fences.ts, regexp-escape.ts, replaceable-spans.ts, text-window.ts, fence-body.ts, fnv1a.ts, iso-date.ts, placeholder.ts, rotation.ts, run-manifest.ts, crop.ts, filename-template.ts, frontmatter-field.ts, list-summary.ts, mirror-apply.ts, mirror-manifest.ts, mirror-plan.ts, mirror-run.ts, mirror-scan.ts, mirror-vault.ts, path-location.ts, string-list.ts, timeout.ts, validate-input.ts, local-stamp.ts, text-clip.ts, typed-emitter.ts, visible-line.ts, macrotask-pause.ts",
   "license": "AGPL-3.0-or-later",
-  "obsidian_kit_version": "0.161.1",
-  "obsidian_kit_sha": "5adadc3",
-  "obsidian_kit_vendored": "note-parts.ts, frontmatter.ts, frontmatter-patch.ts, pseudonymizer-source.ts, block-writer.ts, describe-provider.ts, drawpad-provider.ts, image-gen-provider.ts, image-generation-api.ts, note-edit.ts, ocr-provider.ts, plugin-id.ts, tasknotes-source.ts, vault-crews-source.ts, vault-path.ts, vault-write-guard.ts, held-places.ts, output-target.ts, pseudonymize-mode.ts, shared-settings.ts, tasknotes-provider.ts, tool-provider.ts"
+  "obsidian_kit_version": "0.168.0",
+  "obsidian_kit_sha": "80a98d1",
+  "obsidian_kit_vendored": "note-parts.ts, frontmatter.ts, frontmatter-patch.ts, pseudonymizer-source.ts, block-writer.ts, describe-provider.ts, drawpad-provider.ts, image-gen-provider.ts, image-generation-api.ts, note-edit.ts, ocr-provider.ts, plugin-id.ts, tasknotes-source.ts, vault-crews-source.ts, vault-path.ts, vault-write-guard.ts, held-places.ts, output-target.ts, pseudonymize-mode.ts, shared-settings.ts, tasknotes-provider.ts, tool-provider.ts, note-fields.ts"
 }

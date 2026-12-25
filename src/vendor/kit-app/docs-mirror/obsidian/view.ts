@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ItemView, type App, type WorkspaceLeaf } from "obsidian";
 import { t } from "../strings";
 import type { ViewModel } from "../core/view-model";
@@ -19,6 +19,8 @@ export interface DocsMirrorHost {
   runPlan(overwrite: ReadonlySet<string> | "all"): void;
   cancel(): void;
   openSettings(): void;
+  /** Prüffenster für eine wartende Datei öffnen und sie danach schreiben. */
+  review(path: string): void;
   /** Meldet sich an; der Rückgabewert meldet wieder ab. */
   onChange(cb: () => void): () => void;
 }
@@ -110,7 +112,8 @@ export class DocsMirrorView extends ItemView {
   private resetOverwrite(): void {
     this.overwrite.all = false;
     this.overwrite.keys.clear();
-    this.openState.clear();
+    // Nur die Gruppen des Plans fallen mit ihm; die Liste „Nicht geschrieben“ steht auch ohne Plan und bleibt, wie der Mensch sie geklappt hat.
+    for (const id of this.openState.keys()) if (!id.startsWith("held-")) this.openState.delete(id);
   }
 
   private renderBody(body: HTMLElement, vm: ViewModel): void {
@@ -121,13 +124,14 @@ export class DocsMirrorView extends ItemView {
       empty.createDiv({ cls: "dmr-empty-desc", text: t("view.notConfiguredDesc") });
       return;
     }
+    if (vm.patternNote !== null) paintStatus(buildStatus(body.createDiv({ cls: "dmr-card" })), "warning", vm.patternNote);
     if (vm.hasPlan) renderPlan(body, vm, this.overwrite, this.openState);
     if (vm.showResult) this.renderResult(body, vm);
     if (vm.held.length > 0) {
       renderPlanCard(body, {
         heading: t("view.heldHeading"),
         notes: vm.heldNotes,
-        groups: vm.held.map((g) => ({ id: `held-${g.id}`, label: g.label, more: g.more, rows: g.paths.map((p) => ({ key: p, label: p, note: g.notes?.[p] ?? null })) })),
+        groups: vm.held.map((g) => ({ id: `held-${g.id}`, label: g.label, more: g.more, rows: g.paths.map((p) => ({ key: p, label: p, note: g.notes?.[p] ?? null, ...(g.id === "waiting" ? { action: { label: t("held.review"), ariaLabel: t("held.reviewAria", p), run: (): void => { this.host.review(p); } } } : {}) })) })),
       }, { openState: this.openState });
     }
   }

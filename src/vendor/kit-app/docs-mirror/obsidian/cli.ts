@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Docs Mirror am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Plan,
  *  Zustand, Lauf und Abbruch sind dieselben Funktionen des Controllers, die Seitenleiste und ihre Knöpfe rufen. Die Texte sind Englisch und laufen nicht über die
  *  Sprachtexte des Plugins. `sync` startet den Lauf und antwortet sofort (`started`, der Vertrag der Läufe, die einen Aufruf überdauern: der Scan einer beliebig
@@ -7,13 +7,12 @@
 import { ABORTED_ERROR, type ConfirmReason, type PlanClass, type PlanItem, type RunInfo } from "../core/types";
 import type { Plugin } from "obsidian";
 import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
-import { CliActionError, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
+import { CliActionError, cliLimit, cliShown, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
 import { GROUP_ORDER, isOverwritable } from "../core/view-model";
+import { utcIso } from "../../../kit/local-stamp";
 import type { DocsMirrorController } from "./controller";
 
-const DEFAULT_LIMIT = 50;
-
-const LIMIT: CliParamSpec = { name: "limit", value: "<n>", description: `At most this many paths per group (default ${DEFAULT_LIMIT}).` };
+const LIMIT = cliLimit("paths per group", { fallback: 50 });
 
 const REASONS: Record<ConfirmReason, string> = {
   "first-run": "this is the first run on this device",
@@ -44,7 +43,7 @@ const idle = (host: DocsMirrorController): string => {
 };
 
 function readPlan(host: DocsMirrorController, call: CliCall): CliOutcome {
-  const limit = cliNumberParam(call.values, "limit", { fallback: DEFAULT_LIMIT, min: 1, whole: true });
+  const limit = LIMIT.read(call.values);
   const pending = host.waitingPlan();
   if (pending === null) {
     return { summary: idle(host), effect: "none", data: { waiting: false, state: host.status(), reasons: [], groups: [] } };
@@ -55,11 +54,12 @@ function readPlan(host: DocsMirrorController, call: CliCall): CliOutcome {
   const groups = GROUP_ORDER.flatMap((cls: PlanClass) => {
     const all = plan.items.filter((i) => i.cls === cls);
     if (all.length === 0) return [];
-    const items = (hidePaths ? [] : all.slice(0, limit)).map((i) => {
+    const cut = cliShown(all, limit);
+    const items = (hidePaths ? [] : cut.shown).map((i) => {
       const note = noteOf(i);
       return { path: i.path, ...(i.reason === undefined ? {} : { reason: i.reason }), ...(note === undefined ? {} : { note }), overwritable: isOverwritable(i) };
     });
-    return [{ class: cls, total: all.length, truncated: !hidePaths && all.length > items.length, items }];
+    return [{ class: cls, total: all.length, truncated: !hidePaths && cut.truncated, more: hidePaths ? [] : cut.more, items }];
   });
   const counted = groups.map((g) => `${g.total} ${g.class}`);
   if (plan.counts.unchanged > 0) counted.push(`${plan.counts.unchanged} unchanged`);
@@ -70,14 +70,14 @@ function readPlan(host: DocsMirrorController, call: CliCall): CliOutcome {
       ...reasons.map((r) => `reason ${r}: ${REASONS[r]}`),
       ...groups.flatMap((g) => [
         ...g.items.map((i) => `${g.class}: ${i.path}${"note" in i ? ` (${i.note})` : ""}`),
-        ...(g.truncated ? [`${g.class}: ${g.total - g.items.length} more not shown (limit=${limit})`] : []),
+        ...g.more.map((line) => `${g.class}: ${line}`),
       ]),
       ...(hidePaths ? ["paths are not listed while pseudonymization is required; the sidebar of the plugin shows them"] : []),
       ...(plan.privacy && plan.privacy.unverifiable > 0 ? [`${plan.privacy.unverifiable} source files are not Markdown and are not mirrored (not checkable)`] : []),
       ...(plan.unchecked > 0 ? [`${plan.unchecked} mirrored files lie under an unreadable source folder and were not checked`] : []),
     ],
     data: {
-      waiting: true, state: host.status(), reasons, counts: plan.counts, groups,
+      waiting: true, state: host.status(), reasons, counts: plan.counts, groups: groups.map(({ more: _more, ...g }) => g),
       mirror_bytes: plan.mirrorBytes, write_bytes: plan.totalBytes, skipped: plan.skipped, unchecked: plan.unchecked,
       ...(plan.privacy ? { pseudonymize: plan.privacy.mode, pseudonymizer_ready: plan.privacy.ready, unverifiable: plan.privacy.unverifiable } : {}),
     },
@@ -137,7 +137,7 @@ export function docsMirrorCliActions(host: DocsMirrorController): CliAction[] {
       name: "plan",
       description: "Read the sync plan that waits for confirmation, as the run that stopped computed it: the reasons and, per group, the paths relative to the source folder. Only reads; running the plan stays in the sidebar of the plugin.",
       writes: false,
-      params: [LIMIT],
+      params: [LIMIT.param],
       run: (call) => readPlan(host, call),
     },
     {
@@ -174,7 +174,7 @@ export function docsMirrorCliState(host: DocsMirrorController): Record<string, u
     plan_waiting: pending !== null,
     waiting_reasons: pending === null || pending.reasons.length === 0 ? "none" : pending.reasons.join(", "),
     mirrored_files: host.mirroredFiles(),
-    last_run: last === null ? "never" : new Date(last.at).toISOString(),
+    last_run: (last === null ? null : utcIso(last.at)) ?? "never",
     ...(last === null ? {} : {
       last_run_ok: last.ok,
       last_created: last.counts.created,

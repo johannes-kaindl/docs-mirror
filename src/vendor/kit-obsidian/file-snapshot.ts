@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/obsidian/file-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/obsidian/file-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: obsidian-transmute `src/obsidian/snapshot-io.ts` (`snapshotRoot`, `ensureDir`, `writeSnapshot`, `rotateSnapshots`) und `src/core/vault/snapshot.ts`
 // (`snapshotDirName`), auf eine Einzeldatei zugeschnitten; REGISTRY „Rückholbarkeit für Schreibvorgänge“ führte transmute als Kit-Kandidaten, svg-studio ist
 // der zweite Träger (K15, bedingt durch die Messung A4 vom 2026-11-04: Obsidians Dateiwiederherstellung erfasst nur Markdown, `.svg` und andere Dateien nicht).
@@ -18,7 +18,7 @@
 // weil ein Vault-Ordner später so heißt wie die Datei) ist unbekannt und bleibt. Bis 0.89.0 lag ein Ordner je Stand direkt unter `snapshots/` (`<Stempel>/<Vault-Pfad>`).
 //
 // ── Aufbewahrung JE DATEI (Zusage) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Die Stände einer Datei werden nur gegen die Stände DIESER Datei bewertet; ein Stand einer anderen Datei ändert das Ergebnis nie. Drei Stufen, in dieser Reihenfolge:
+// Die Stände einer Datei werden nur gegen die Stände DIESER Datei bewertet; ein Stand einer anderen Datei ändert das Ergebnis nie (Grenze: Name gelöscht und neu angelegt, siehe „Umbenennen“). Drei Stufen, in dieser Reihenfolge:
 //   1. Staffelung Großvater-Vater-Sohn (PROF-OBS-15, `selectGfsRetention`, Vorgabe `DEFAULT_GFS_POLICY`: 6 heute · 7 Tage · 4 Wochen · 6 Monate, höchstens 23 Stände;
 //      `policy` ersetzt sie): von dem, was die Staffelung hält,
 //   2. fällt, was älter ist als `maxAgeDays` (Vorgabe 185, vom Zeitpunkt `now` aus, nicht von der letzten Änderung der Datei),
@@ -66,9 +66,20 @@
 // den Quell-Editor: gedacht ist er für Dateien, die kein Editor offen hält (Bank-CSV in Latin-1, Bilder). Ein Text-Lesen (`readFileSnapshot`) macht aus Latin-1 Ersatzzeichen; `readFileSnapshotBytes` liest
 // die Bytes eines gelisteten Stands, `readCurrentBytes` die heutige Datei.
 //
-// ── Grenze: Umbenennen zieht nicht mit ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Wird eine Datei im Vault umbenannt oder gelöscht, bleibt ihr Ordner unter `by-file/`: ihre Stände gelten als verwaist, altern nach `maxAgeDays` aus und fallen im
-// Deckel zuerst. Sie wandern nicht zum neuen Namen.
+// ── Umbenennen (seit Welle 50, K-OBS) ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// `moveSnapshots(app, { pluginId, from, to })` zieht die Stände einer umbenannten Datei unter den neuen Namen; der Träger hängt es an `vault.on("rename")` (je Datei; Obsidian meldet bei einem
+// Ordner auch jede Datei darin). Je Stand `adapter.rename`: nie eine halbe oder doppelte Kopie. Liegt am Ziel schon ein Stand gleichen Namens mit anderem Inhalt, bekommt der umziehende den nächsten
+// freien Stempel (eine Millisekunde weiter), beide bleiben. Unbekanntes im Ordner bleibt.
+// **Zwei Schreibweisen, ein Ordner:** ob `from` und `to` auf der Platte derselbe Ordner sind, sagt nicht der Name (APFS: `Straße`/`Strasse`, `µ`/`μ`, Groß/klein), sondern eine Probedatei in `to`, die unter
+// `from` gesucht wird; ist sie dort, geschieht nichts. Umzüge laufen in Aufrufreihenfolge; solange einer aussteht, gelten die Stände unter `from` im Gesamtdeckel als lebend. Aufbewahrung, Übernahme und
+// Umzug laufen nacheinander (Sperre `<Baum>#retention`).
+// **Der Name einer früheren Datei:** Lagen unter `to` schon Stände, gehören sie einer gelöschten Datei (sonst wäre der Name nicht frei). Sie bekommen die Marke `.<Kennung>.earlier` vor der Endung, bleiben in
+// „Stände dieser Datei“ sichtbar und zurückholbar und werden als eigener Verlauf ausgedünnt; im Gesamtdeckel zählen sie als verwaist, solange die heutige Datei einen Verlauf ohne Marke hat. Ohne die Marke behielte die Staffelung je Fenster den älteren Stand, also den der
+// gelöschten Datei, und verwürfe den Verlauf der lebenden (gemessen Welle 50). Ältere Kit-Fassungen lesen markierte Stände wie andere.
+// **Grenze:** Ohne Aufruf (anderes Gerät, Plugin aus) bleiben die Stände unter dem alten Namen, gelten als verwaist, altern nach `maxAgeDays` aus und fallen im Deckel zuerst. Wird die Datei danach mit laufendem Plugin
+// zurückbenannt, bekommt ihr eigener Verlauf die Marke: ob die Datei von damals gelöscht oder umbenannt wurde, steht nirgends. Die Anzeige sagt deshalb „vermutlich“, und im Gesamtdeckel gilt der jüngste markierte Verlauf
+// als der heutige, bis die Datei wieder selbst gesichert hat. Umbenennungen, mit denen `replace-file-safely` eine Datei ersetzt (`.tmp`, `.prev`), sind kein Umzug: die Stände bleiben bei der Datei. Wird eine Datei gelöscht und unter
+// demselben Namen NEU angelegt, meldet Obsidian kein Umbenennen: dann teilen sich beide weiter einen Verlauf (ein Löschereignis taugt nicht als Zeichen, Abgleichprogramme ersetzen Dateien durch Löschen und Anlegen).
 //
 // Weiter:
 // - **`configDir`, nie `.obsidian`:** der Ordner ist konfigurierbar (`hardcoded-config-path`).
@@ -79,7 +90,7 @@
 // - **Unsichere Eingaben vorher abgelehnt:** eine Plugin-ID, die kein sicherer Ordnername ist (`isValidPluginId`), ein Pfad mit `..`, absolut oder mit `\`, und eine
 //   Grenze, die negativ oder NaN ist (`Infinity` heißt ohne Grenze).
 
-import type { App, DataAdapter } from "obsidian";
+import { TFile, type App, type DataAdapter, type Plugin } from "obsidian";
 import { sameNoteText, readNoteText, swapNote } from "../kit/note-edit";
 import { isValidPluginId } from "../kit/plugin-id";
 import { vaultDirname } from "../kit/vault-path";
@@ -89,8 +100,9 @@ import { type GfsCalendar, type GfsPolicy, selectGfsRetention, stampedName, time
 import { ensureDir } from "../kit/ensure-dir";
 import { isSafeRunPath } from "../kit/run-manifest";
 import { bytesEqual } from "../kit/bytes-equal";
+import { isReplaceRename } from "./replace-file-safely";
 import { obsidianWritePorts } from "./write-ports";
-import { pathReserved, reservePath } from "./path-reservation";
+import { acquirePaths } from "./path-reservation";
 
 export interface SnapshotLimits {
   /** Höchstens so viele Stände je Datei (nach der Staffelung). Vorgabe 50; `Infinity` ohne Grenze. */
@@ -130,6 +142,8 @@ export const DEFAULT_MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 const DAY_MS = 86_400_000;
 const FULL_STAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/;
 const LEAF_STAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z(\..*)?$/;
+/** Ein Stand einer (vermutlich) FRÜHEREN Datei dieses Namens: `<Stempel>.<Kennung>.earlier<Endung>`. Zwei Punkte vor der Endung hat kein eigener Stand (`extOf` nimmt nur den letzten), keine Dateiendung sieht also so aus. */
+const EARLIER_RE = /^[^.]+\.([0-9a-z]+)\.earlier(?:\.[^.]*)?$/;
 const STAT_BATCH = 32;
 /** Unterordner von `snapshots/` für die Läufe von `run-snapshot` (seit Welle 39); die Übernahme fasst ihn nicht an. */
 export const RUN_TREE = "by-run";
@@ -164,6 +178,17 @@ async function listFilesDeep(adapter: DataAdapter, dir: string): Promise<string[
 /** Zwei Puffer tragen dieselben Bytes (code-kit `bytesEqual` über Sichten, keine Kopie). */
 function sameBuffers(a: ArrayBuffer, b: ArrayBuffer): boolean {
   return bytesEqual(new Uint8Array(a), new Uint8Array(b));
+}
+
+/** Kopiert `source` nach `target` (dort liegt noch nichts) und liest zurück. Wirft, wenn Schreiben oder Vergleich scheitern, und räumt dann das halbe Ziel weg; `source` bleibt in jedem Fall. */
+async function copyVerified(adapter: DataAdapter, source: string, target: string): Promise<void> {
+  try {
+    await adapter.writeBinary(target, await adapter.readBinary(source));
+    if (!sameBuffers(await adapter.readBinary(source), await adapter.readBinary(target))) throw new Error(`copy of ${source} did not read back identically`);
+  } catch (error) {
+    await adapter.remove(target).catch(() => undefined);
+    throw error;
+  }
 }
 
 interface MigrationReport { migrated: number; conflicts: string[]; unreadable: number; error?: string }
@@ -202,12 +227,7 @@ async function migrateLegacy(adapter: DataAdapter, root: string, tree: string): 
             continue;
           }
           await ensureDir(adapter, target.slice(0, target.lastIndexOf("/")));
-          await adapter.writeBinary(target, await adapter.readBinary(source));
-          if (!sameBuffers(await adapter.readBinary(source), await adapter.readBinary(target))) {
-            await adapter.remove(target).catch(() => undefined);
-            report.error ??= `copy of ${source} did not read back identically`;
-            continue;
-          }
+          await copyVerified(adapter, source, target);
           await adapter.remove(source);
           report.migrated++;
         } catch (error) {
@@ -225,11 +245,19 @@ async function migrateLegacy(adapter: DataAdapter, root: string, tree: string): 
 /** Die Normalform, in der Pfade verglichen werden. `adapter.list` liefert Namen und Präfix auf dem iPhone immer in NFC, auch bei einem NFD-Ordner (gemessen 2026-11-15); ein Pfad, den der Aufrufer in NFD übergibt, wäre mit `===` nie gleich.
  *  Geschrieben und gelöscht wird weiter unter dem Pfad, wie er vorliegt (keine Umbenennung bestehender Stände); NFC ist nur der Schlüssel zum Vergleichen und Gruppieren. */
 const nfc = (p: string): string => p.normalize("NFC");
+/** Zum Wiedererkennen (nie zum Schreiben): ohne Normalform und Groß-/Kleinschreibung. Irrt nur in Richtung Behalten. */
+const fold = (p: string): string => nfc(p).toLowerCase();
 
-/** `dir` ist der Ordner, wie die Platte ihn führt (so, wie `list` ihn nannte): für `exists` und `remove`. `group` ist derselbe Ordner in NFC: der Schlüssel der Datei. */
-interface Stand { name: string; path: string; time: number; group: string; dir: string; size: number }
+/** Ordner unter `by-file/` (gefaltet), deren Umzug aussteht, mit Zähler: die Vault-Datei heißt schon anders, verwaist sind sie nicht. */
+const pendingMoves = new Map<string, number>();
+const moveQueues = new WeakMap<App, Promise<unknown>>();
+/** Je App: Zielordner (gefaltet) → Quelle des letzten Umzugs dorthin und die Datei. Derselbe Umzug ein zweites Mal gemeldet (zwei Zuhörer am selben Ereignis, ein Nachholen) findet am Ziel die eigenen Stände, nicht die einer früheren Datei. Dieselben Namen mit einer neuen Datei sind ein neuer Umzug: ein `TFile` bleibt beim Umbenennen dasselbe Objekt. */
+const lastMoveInto = new WeakMap<App, Map<string, { source: string; file: TFile | null }>>();
 
-/** Alle Stände unter `tree`, nach Datei-Ordner gruppiert (Schlüssel: der Ordnerpfad, dessen Rest hinter `tree/` der Vault-Pfad ist). */
+/** `dir` ist der Ordner, wie die Platte ihn führt (so, wie `list` ihn nannte): für `exists` und `remove`. `group` ist derselbe Ordner in NFC: der Schlüssel der Datei; `earlier` sagt, dass der Verlauf einer früheren Datei dieses Namens gehört. */
+interface Stand { name: string; path: string; time: number; group: string; dir: string; earlier: boolean; size: number }
+
+/** Alle Stände unter `tree`, nach Verlauf gruppiert (Schlüssel: der Ordnerpfad, dessen Rest hinter `tree/` der Vault-Pfad ist, bei einer früheren Datei dieses Namens samt ihrer Kennung). */
 async function readGroups(adapter: DataAdapter, tree: string): Promise<Map<string, Stand[]>> {
   const groups = new Map<string, Stand[]>();
   for (const path of await listFilesDeep(adapter, tree)) {
@@ -239,9 +267,10 @@ async function readGroups(adapter: DataAdapter, tree: string): Promise<Map<strin
     const time = timeFromStampedName(name);
     if (time === null) continue;
     const dir = path.slice(0, slash);
-    const group = nfc(dir);   // NFC und NFD desselben Ordners sind dieselbe Datei
+    const mark = EARLIER_RE.exec(name)?.[1];
+    const group = mark === undefined ? nfc(dir) : `${nfc(dir)}\0${mark}`;   // NFC und NFD desselben Ordners sind dieselbe Datei
     const list = groups.get(group) ?? [];
-    list.push({ name, path, time, group, dir, size: 0 });
+    list.push({ name, path, time, group, dir, earlier: mark !== undefined, size: 0 });
     groups.set(group, list);
   }
   return groups;
@@ -264,12 +293,29 @@ export type SnapshotWrite = SnapshotBase & ({ content: string; data?: undefined 
 
 /** Nacheinander je Stände-Baum: ein Stand wird nie in einen Ordner geschrieben, den ein anderer Aufruf eben als leer entfernt (`rmdir` am Desktop nimmt nur `recursive: true`, nähme ihn also mit). */
 async function holdingTree<T>(app: App, tree: string, work: () => Promise<T>): Promise<T> {
-  let release = reservePath(app, tree);
-  while (release === null) {
-    await pathReserved(app, tree);
-    release = reservePath(app, tree);
-  }
+  const release = await acquirePaths(app, [tree]);
   try { return await work(); } finally { release(); }
+}
+
+/** Schlüssel der Sperre um alles, was Stände ordnerübergreifend bewegt oder löscht. Reihenfolge immer: erst diese, dann die Baum-Sperre. */
+const retentionKey = (tree: string): string => `${tree}#retention`;
+
+/** Entfernt die leer gewordenen unter `dirs` samt leer gewordener Eltern, nie `tree` selbst. */
+async function dropEmptyDirs(app: App, tree: string, dirs: Iterable<string>): Promise<void> {
+  const adapter = app.vault.adapter;
+  await holdingTree(app, tree, async () => {
+    for (let dir of dirs) {
+      while (dir.length > tree.length) {
+        try {
+          const l = await adapter.list(dir);   // führt auch versteckte Dateien (gemessen an 1.15.1)
+          if (l.files.length > 0 || l.folders.length > 0) break;
+          // `recursive: false` wirft am Desktop EISDIR, auch auf einem leeren Ordner (gemessen an 1.15.1). Die Leer-Prüfung darüber ist die Sicherung.
+          await adapter.rmdir(dir, true);
+        } catch { break; }
+        dir = dir.slice(0, dir.lastIndexOf("/"));
+      }
+    }
+  });
 }
 
 /** Sichert `content` (den Stand VOR dem Überschreiben) von `path` und bewahrt die Stände je Datei auf (Staffelung, `maxAgeDays`, `maxPerFile`) mit Gesamtdeckel `maxTotalBytes`; überführt vorher den Altbestand. Wirft nie. */
@@ -301,7 +347,7 @@ export async function snapshotFile(
   }
 
   // 1. Altbestand überführen: für sich sicher, scheitert er, wird trotzdem geschrieben.
-  const migration: MigrationReport = o.thin === false ? { migrated: 0, conflicts: [], unreadable: 0 } : await migrateLegacy(adapter, root, tree);
+  const migration: MigrationReport = o.thin === false ? { migrated: 0, conflicts: [], unreadable: 0 } : await holdingTree(app, retentionKey(tree), () => migrateLegacy(adapter, root, tree));
 
   // 2. Schreiben; scheitert es, wird nichts gelöscht.
   let snapshotPath = "";
@@ -330,7 +376,7 @@ export async function snapshotFile(
     return { ok: false, message: `could not write the snapshot${snapshotPath ? ` ${snapshotPath}` : ""}: ${errorMessage(error)}` };
   }
 
-  const isOwnStand = (path: string): boolean => nfc(path) === nfc(snapshotPath);
+  const isOwnStand = (path: string): boolean => fold(path) === fold(snapshotPath);
   /** Der eben geschriebene Stand und die geschützten: fallen in keiner Stufe. */
   const isHeld = (path: string): boolean => isOwnStand(path) || protectedPaths.has(nfc(path));
 
@@ -340,13 +386,14 @@ export async function snapshotFile(
   let dropped = 0;
   let unmeasured = 0;
   let overCap = false;
+  const releaseRetention = await acquirePaths(app, [retentionKey(tree)]);
   try {
     const groups = await readGroups(adapter, tree);
     const doomed = new Set<string>();   // Pfade, die fallen
     const kept = new Map<string, Stand[]>();   // je Gruppe, was nach den drei Stufen bleibt (ohne die Zukunft)
     const future = new Map<string, Stand[]>();
     for (const [group, stands] of groups) {
-      const isOwn = group === ownGroup;
+      const isOwn = fold(group) === fold(ownGroup);
       const sel = selectGfsRetention(stands.map((s) => ({ name: s.name, time: s.time })), ownTime, {
         policy: o.policy, calendar: o.calendar, protect: [...(isOwn ? [ownName] : []), ...stands.filter((s) => protectedPaths.has(nfc(s.path))).map((s) => s.name)],
       });
@@ -397,12 +444,25 @@ export async function snapshotFile(
       if (total > maxTotalBytes) {
         // Rang 1: verwaiste Dateien; Rang 2: nicht der neueste einer lebenden Datei; Rang 3: der neueste einer lebenden Datei. Der eigene Stand nie, die Zukunft nicht.
         const orphan = new Map<string, boolean>();
+        const standsIn = (group: string): Stand[] => [...(kept.get(group) ?? []), ...(future.get(group) ?? [])];
+        // Der eine Verlauf je Datei, der als ihrer zählt: der ohne Marke, sonst der jüngste mit Marke. Außer ihm hat die Datei dann keinen, und die Marke kann falsch sitzen (umbenannt, ohne dass das Plugin es sah, und zurückbenannt).
+        const current = new Map<string, { group: string; newest: number }>();
         for (const group of kept.keys()) {
-          if (group === ownGroup) { orphan.set(group, false); continue; }
+          const stands = standsIn(group);
+          if (stands[0] === undefined) continue;
+          const newest = stands[0].earlier ? Math.max(...stands.map((s) => s.time)) : Infinity;
+          const file = nfc(stands[0].dir);
+          if (newest > (current.get(file)?.newest ?? -Infinity)) current.set(file, { group, newest });
+        }
+        for (const group of kept.keys()) {
+          if (fold(group) === fold(ownGroup)) { orphan.set(group, false); continue; }
+          const first = standsIn(group)[0];
+          if (first?.earlier === true && current.get(nfc(first.dir))?.group !== group) { orphan.set(group, true); continue; }
           let exists = true;
           // Unter dem Namen fragen, wie die Platte den Ordner führt (`dir`), nicht unter dem NFC-Schlüssel: eine Platte, die die Normalformen unterscheidet, kennt die Datei nur unter ihrer eigenen.
-          const dir = kept.get(group)?.[0]?.dir ?? future.get(group)?.[0]?.dir ?? group;
-          try { exists = await adapter.exists(dir.slice(tree.length + 1)); } catch { exists = true; }
+          const dir = first?.dir ?? group;
+          try { // Erst die Platte, dann die Marke: das `rename`-Ereignis kommt, während `exists` noch in der Schlange des Adapters wartet.
+            exists = (await adapter.exists(dir.slice(tree.length + 1))) || pendingMoves.has(fold(dir)); } catch { exists = true; }
           orphan.set(group, !exists);
         }
         const ranked: { s: Stand; rank: number }[] = [];
@@ -429,21 +489,11 @@ export async function snapshotFile(
     for (const path of doomed) {
       try { await adapter.remove(path); dropped++; emptied.add(path.slice(0, path.lastIndexOf("/"))); } catch { /* der nächste Aufruf räumt */ }
     }
-    await holdingTree(app, tree, async () => {
-      for (let dir of emptied) {
-        while (dir.length > tree.length) {
-          try {
-            const l = await adapter.list(dir);   // führt auch versteckte Dateien (gemessen an 1.15.1)
-            if (l.files.length > 0 || l.folders.length > 0) break;
-            // `recursive: false` wirft am Desktop EISDIR, auch auf einem leeren Ordner (gemessen an 1.15.1). Die Leer-Prüfung darüber ist die Sicherung.
-            await adapter.rmdir(dir, true);
-          } catch { break; }
-          dir = dir.slice(0, dir.lastIndexOf("/"));
-        }
-      }
-    });
+    await dropEmptyDirs(app, tree, emptied);
   } catch {
     // Der Schnappschuss liegt da; überzählige Ordner räumt der nächste Lauf.
+  } finally {
+    releaseRetention();
   }
 
   const result: SnapshotResult = { ok: true, snapshotPath };
@@ -455,6 +505,167 @@ export async function snapshotFile(
   if (migration.unreadable > 0) result.unreadable = migration.unreadable;
   if (migration.error !== undefined) result.migrationError = migration.error;
   return result;
+}
+
+/* ── Umbenennen ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+export type MoveSnapshotsResult =
+  /** `moved`: Stände, die jetzt unter `to` liegen und unter `from` nicht mehr. */
+  | { ok: true; moved: number }
+  /** Mindestens ein Stand liegt noch unter `from` (oder im Altbestand) und ist nicht verloren, ein zweiter Aufruf holt ihn; oder ein Stand der früheren Datei am Ziel trägt ihre Marke nicht. */
+  | { ok: false; moved: number; message: string };
+
+const STAMP_LENGTH = "2026-01-01T00-00-00-000Z".length;
+
+/** Liegt unter einem der `paths` etwas, im Altbestand oder unter `by-file/`? In dieser Reihenfolge: eine gleichzeitige Übernahme schreibt erst das Ziel und löscht dann die Quelle. */
+async function hasStands(adapter: DataAdapter, root: string, paths: readonly string[]): Promise<boolean> {
+  if (!(await adapter.exists(root))) return false;
+  for (const folder of (await adapter.list(root)).folders) {
+    if (!FULL_STAMP_RE.test(folder.slice(folder.lastIndexOf("/") + 1))) continue;
+    for (const path of paths) if (await adapter.exists(`${folder}/${path}`)) return true;
+  }
+  for (const path of paths) if (await adapter.exists(`${root}/by-file/${path}`)) return true;
+  return false;
+}
+
+/** Die Namen der Stände in `dir`, ohne Unbekanntes; ein fehlender Ordner hat keine. */
+async function standNames(adapter: DataAdapter, dir: string): Promise<string[]> {
+  if (!(await adapter.exists(dir))) return [];
+  return (await adapter.list(dir)).files.map((f) => f.slice(f.lastIndexOf("/") + 1)).filter((name) => standTime(name) !== null);
+}
+
+/** Gibt den Ständen, die vor dem Umzug schon in `target` lagen, die Marke einer früheren Datei. Ohne Marke bleibt, was jünger ist als der Umzug (die Datei hat unter dem neuen Namen schon gesichert) und was `source` genauso trägt (ein halber Umzug, ein Abgleich). Meldet den ersten Fehler. */
+async function markEarlier(app: App, tree: string, source: string, target: string, before: number): Promise<string | undefined> {
+  const adapter = app.vault.adapter;
+  const settled = await standNames(adapter, target);
+  const arriving = await standNames(adapter, source);
+  const taken = new Set([...settled, ...arriving].map((name) => EARLIER_RE.exec(name)?.[1]));
+  let mark = before;
+  while (taken.has(mark.toString(36))) mark++;
+  let failure: string | undefined;
+  for (const name of settled) {
+    if (EARLIER_RE.test(name) || (standTime(name) ?? 0) >= before) continue;
+    const path = `${target}/${name}`;
+    try {
+      await holdingTree(app, tree, async () => {
+        if (arriving.includes(name) && sameBuffers(await adapter.readBinary(`${source}/${name}`), await adapter.readBinary(path))) return;
+        await adapter.rename(path, `${target}/${name.slice(0, STAMP_LENGTH)}.${mark.toString(36)}.earlier${name.slice(STAMP_LENGTH)}`);
+      });
+    } catch (error) {
+      failure ??= `${path}: ${errorMessage(error)}`;
+    }
+  }
+  return failure;
+}
+
+/** Sind `a` und `b` auf der Platte derselbe Ordner? Legt `b` an, schreibt dort eine Probedatei und sucht sie unter `a`. */
+async function sameDir(adapter: DataAdapter, a: string, b: string): Promise<boolean> {
+  await ensureDir(adapter, b);
+  const prefix = "okit-alias-probe-";
+  // Reste eines abgebrochenen Laufs; der Name ist je Aufruf neu, damit ein Rest unter `a` nie als „derselbe Ordner“ zählt.
+  for (const left of (await adapter.list(b)).files) if (left.slice(left.lastIndexOf("/") + 1).startsWith(prefix)) await adapter.remove(left);
+  const probe = `${prefix}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  await adapter.write(`${b}/${probe}`, "");
+  try {
+    return await adapter.exists(`${a}/${probe}`);
+  } finally {
+    await adapter.remove(`${b}/${probe}`);
+  }
+}
+
+const followed = new WeakMap<object, Set<string>>();
+
+/** Hängt die Stände unter `pluginId` (Vorgabe: die Kennung des Plugins) an das Umbenennen: in `onload` rufen. Ein zweiter Aufruf je Plugin und Kennung tut nichts.
+ *  `addSnapshotBrowserCommand` ruft es selbst; wer Stände ohne diesen Befehl sichert, ruft es direkt. Ordner meldet Obsidian zusätzlich je Datei. */
+export function followSnapshotRenames(plugin: Plugin, pluginId: string = plugin.manifest.id): void {
+  const ids = followed.get(plugin) ?? new Set<string>();
+  followed.set(plugin, ids);
+  if (ids.has(pluginId)) return;
+  ids.add(pluginId);
+  plugin.registerEvent(plugin.app.vault.on("rename", (file, oldPath) => {
+    if (!(file instanceof TFile)) return;
+    void moveSnapshots(plugin.app, { pluginId, from: oldPath, to: file.path })
+      .then((r) => { if (!r.ok) console.warn(`[${pluginId}] snapshots did not move: ${r.message ?? ""}`); });
+  }));
+}
+
+/** Zieht die Stände der umbenannten Datei `from` nach `to` (siehe „Umbenennen“ im Modulkopf). Wirft nie. */
+export function moveSnapshots(app: App, o: { pluginId: string; from: string; to: string }): Promise<MoveSnapshotsResult> {
+  const refused = (message: string): Promise<MoveSnapshotsResult> => Promise.resolve({ ok: false, moved: 0, message });
+  if (!isValidPluginId(o.pluginId)) return refused(`not a safe plugin id: ${JSON.stringify(o.pluginId)}`);
+  for (const path of [o.from, o.to]) if (!isSafeRunPath(path)) return refused(`not a safe vault path: ${JSON.stringify(path)}`);
+  if (o.from === o.to || isReplaceRename(o.from, o.to)) return Promise.resolve({ ok: true, moved: 0 });
+  const root = `${app.vault.configDir}/plugins/${o.pluginId}/snapshots`;
+  // Beides ohne `await` beim Aufruf: die Reihenfolge der Umzüge und die Marke für den Gesamtdeckel.
+  const key = fold(`${root}/by-file/${o.from}`);
+  pendingMoves.set(key, (pendingMoves.get(key) ?? 0) + 1);
+  const calledAt = Date.now();
+  const target = fold(`${root}/by-file/${o.to}`);
+  const arrivals = lastMoveInto.get(app) ?? new Map<string, { source: string; file: TFile | null }>();
+  lastMoveInto.set(app, arrivals);
+  const last = arrivals.get(target);
+  const file = app.vault.getFileByPath(o.to);
+  const repeated = last?.source === key && last.file === file;
+  arrivals.delete(key);
+  arrivals.set(target, { source: key, file });
+  const work = async (): Promise<MoveSnapshotsResult> => {
+    try {
+      return await moveStands(app, root, o.from, o.to, repeated ? null : calledAt);
+    } finally {
+      const left = (pendingMoves.get(key) ?? 1) - 1;
+      if (left > 0) pendingMoves.set(key, left); else pendingMoves.delete(key);
+    }
+  };
+  const next = (moveQueues.get(app) ?? Promise.resolve()).then(work, work);
+  moveQueues.set(app, next.catch(() => undefined));
+  return next;
+}
+
+/** `calledAt`: Zeitpunkt des Umbenennens; `null`: derselbe Umzug noch einmal, am Ziel liegt schon der eigene Verlauf. */
+async function moveStands(app: App, root: string, from: string, to: string, calledAt: number | null): Promise<MoveSnapshotsResult> {
+  const adapter = app.vault.adapter;
+  const tree = `${root}/by-file`;
+  let moved = 0;
+  let failure: string | undefined;
+  try {
+    if (!(await hasStands(adapter, root, [from, to]))) return { ok: true, moved: 0 };
+    await holdingTree(app, retentionKey(tree), async () => {
+      failure = (await migrateLegacy(adapter, root, tree)).error;
+      const source = `${tree}/${from}`;
+      const target = `${tree}/${to}`;
+      // Fehlt die Quelle, ist das Ziel ein anderer Ordner: eine zweite Schreibweise desselben gäbe es auch.
+      const leaving = await adapter.exists(source);
+      if (leaving && (await holdingTree(app, tree, () => sameDir(adapter, source, target)))) return;
+      const unmarked = calledAt === null ? undefined : await markEarlier(app, tree, source, target, calledAt);
+      failure ??= unmarked;
+      if (!leaving) return;
+      for (const file of (await adapter.list(source)).files) {
+        const name = file.slice(file.lastIndexOf("/") + 1);
+        const time = standTime(name);
+        if (time === null) continue;
+        try {
+          await holdingTree(app, tree, async () => {
+            await ensureDir(adapter, target);
+            let destination = `${target}/${name}`;
+            for (let next = 1; await adapter.exists(destination); next++) {
+              // Derselbe Stand liegt schon dort (zwei verschiedene Ordner, oben geprüft): nur die Quelle geht.
+              if (sameBuffers(await adapter.readBinary(file), await adapter.readBinary(destination))) { await adapter.remove(file); return; }
+              if (next > 1000) throw new Error(`no free name for ${file} in ${target}`);
+              destination = `${target}/${stampedName(time + next, { suffix: name.slice(STAMP_LENGTH) })}`;
+            }
+            await adapter.rename(file, destination);
+          });
+          moved++;
+        } catch (error) {
+          failure ??= `${file}: ${errorMessage(error)}`;
+        }
+      }
+      await dropEmptyDirs(app, tree, [source, target]);
+    });
+  } catch (error) {
+    failure ??= errorMessage(error);
+  }
+  return failure === undefined ? { ok: true, moved } : { ok: false, moved, message: failure };
 }
 
 /* ── Auflisten, Lesen, Zurückholen ─────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -469,12 +680,17 @@ export interface FileStand {
   time: number;
   /** Bytes auf der Platte, wenn `stat` sie nennt. */
   size?: number;
+  /** Der Stand gehört einer früheren, gelöschten Datei dieses Namens (siehe „Der Name einer früheren Datei“ im Kopf). */
+  earlier?: true;
 }
 
 const pluginBase = (app: App, pluginId: string): string => `${app.vault.configDir}/plugins/${pluginId}`;
 
 /** Der Zeitpunkt eines Stands aus seinem Dateinamen (`<Stempel><Endung>`), `null` für jede andere Datei. */
 export function standTime(name: string): number | null { return LEAF_STAMP_RE.test(name) ? timeFromStampedName(name) : null; }
+
+/** Trägt der Dateiname eines Stands die Marke einer früheren Datei dieses Namens? */
+export function isEarlierStand(name: string): boolean { return EARLIER_RE.test(name); }
 
 function checkTarget(o: { pluginId: string; path: string }): void {
   if (!isValidPluginId(o.pluginId)) throw new Error(`not a safe plugin id: ${JSON.stringify(o.pluginId)}`);
@@ -486,7 +702,7 @@ export async function listFileSnapshots(app: App, o: { pluginId: string; path: s
   checkTarget(o);
   const adapter = app.vault.adapter;
   const root = `${pluginBase(app, o.pluginId)}/snapshots`;
-  const found: { id: string; time: number }[] = [];
+  const found: { id: string; time: number; earlier: boolean }[] = [];
   let unreadable = 0;
   const dir = `${root}/by-file/${o.path}`;
   if (await adapter.exists(dir)) {
@@ -494,7 +710,7 @@ export async function listFileSnapshots(app: App, o: { pluginId: string; path: s
       const name = file.slice(file.lastIndexOf("/") + 1);
       const time = standTime(name);
       if (time === null) unreadable++;
-      else found.push({ id: `snapshots/by-file/${o.path}/${name}`, time });
+      else found.push({ id: `snapshots/by-file/${o.path}/${name}`, time, earlier: isEarlierStand(name) });
     }
   }
   if (await adapter.exists(root)) {
@@ -503,7 +719,7 @@ export async function listFileSnapshots(app: App, o: { pluginId: string; path: s
       const time = FULL_STAMP_RE.test(name) ? timeFromStampedName(name) : null;
       if (time === null || (await isRunDir(adapter, `${root}/${name}`))) continue;
       const st = await adapter.stat(`${root}/${name}/${o.path}`).catch(() => null);
-      if (st?.type === "file") found.push({ id: `snapshots/${name}/${o.path}`, time });
+      if (st?.type === "file") found.push({ id: `snapshots/${name}/${o.path}`, time, earlier: false });
     }
   }
   const stands: FileStand[] = [];
@@ -511,6 +727,7 @@ export async function listFileSnapshots(app: App, o: { pluginId: string; path: s
     const st = await adapter.stat(`${pluginBase(app, o.pluginId)}/${f.id}`).catch(() => null);
     const stand: FileStand = { id: f.id, path: o.path, time: f.time };
     if (typeof st?.size === "number") stand.size = st.size;
+    if (f.earlier) stand.earlier = true;
     stands.push(stand);
   }
   return { stands, unreadable };

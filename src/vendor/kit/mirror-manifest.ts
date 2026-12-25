@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.1, src/ts/pure/mirror-manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.145.0, src/ts/pure/mirror-manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror, the manifest: what the mirror has written, per device. Only entries in it may ever be deleted. A broken entry is dropped and
  *  counted, never thrown. Pure. Origin: obsidian-kit `apps/docs-mirror/core/manifest.ts` (Welle 48). */
 import { checkRelPath } from "./rel-path";

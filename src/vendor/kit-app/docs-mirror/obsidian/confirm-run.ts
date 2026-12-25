@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/obsidian/confirm-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/confirm-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ConfirmReason, Plan, PlanClass } from "../core/types";
 import type { App } from "obsidian";
 import { t, tn } from "../strings";

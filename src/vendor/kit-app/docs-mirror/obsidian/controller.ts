@@ -1,6 +1,13 @@
-// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ABORTED_ERROR, type ConfirmReason, type Plan, type Progress, type RunInfo, type RunOutcome, type RunStatus, type Runner, type RunnerDeps } from "../core/types";
+import { createSignal } from "../../../kit/typed-emitter";
 import { createMirrorRunner, mirrorStatusOf, type MirrorRootCheck, validateMirrorRoot } from "../../../kit/mirror-run";
+import { applyMirrorPlan } from "../../../kit/mirror-apply";
+import { buildMirrorPlan, mirrorFingerprint } from "../../../kit/mirror-plan";
+import { parsePatterns } from "../../../kit/ignore";
+import { scanMirrorSource } from "../../../kit/mirror-scan";
+import { locatePath } from "../../../kit/path-location";
+import { createCooperativeYield } from "../../../kit/cooperative-yield";
 import { FileSystemAdapter, Notice, Platform, type App, type Plugin } from "obsidian";
 import { t, tn } from "../strings";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
@@ -20,6 +27,7 @@ import { formatBytes } from "../../../kit/format-bytes";
 import { getLang } from "../../../kit/i18n";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { createMacrotaskPause } from "../../../kit/macrotask-pause";
+import { addOpenSidebarCommand } from "../../../kit-obsidian/sidebar-view";
 
 /** Wartezeit nach `onLayoutReady`, bevor der Startlauf beginnt: der Vault-Start bleibt davon unberührt. */
 const STARTUP_DELAY_MS = 2000;
@@ -47,13 +55,16 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   private progress: RunProgress | null = null;
   private waitingReasons: ConfirmReason[] = [];
   private abort: AbortController | null = null;
+  /** Seit dem letzten Lauf über „Prüfen“ geschrieben: der Runner führt sie noch als zurückgehalten. */
+  private readonly reviewed = new Set<string>();
+  private deps!: RunnerDeps;
   private runSource: FolderReadPort | null = null;
   private startupTimer: number | null = null;
   private unloaded = false;
   private readonly macrotask = createMacrotaskPause();
   private warnedLarge = false;
   private savedJson = "";
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = createSignal({ onListenerError: (e) => { console.error("docs-mirror: a subscriber failed", e); } });
 
   private settingTab: DocsMirrorSettingTab | null = null;
 
@@ -75,7 +86,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     // Die Quelle hängt an der Wurzel von jetzt, nicht an der beim Start: ein Wurzelwechsel gilt ab dem nächsten Lauf.
     // Die Wurzel gilt je Lauf: `perform` baut den Quellanschluss einmal; ein Wurzelwechsel mitten im Lauf wirkt erst im nächsten.
     const source = (): FolderReadPort => this.runSource ?? createFolderReadPort(this.root);
-    this.runner = this.makeRunner({
+    this.deps = {
       source: { readdir: (rel) => source().readdir(rel) },
       readSource: (path) => source().readFile(path),
       vault: createVaultPort(this.app, tempDir),
@@ -93,10 +104,11 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
       resolvePaths: (root, vaultBase) => ({ root: desktopRealPath(root), vaultBase: vaultBase === null ? null : desktopRealPath(vaultBase) }),
       // Der Pseudonymizer dieses Vaults (des Ziels); der Schalter steht in den Einstellungen.
       protector: createProtector(this.app, this.plugin.manifest.id),
-    });
+    };
+    this.runner = this.makeRunner(this.deps);
 
     this.plugin.registerView(VIEW_TYPE_DOCS_MIRROR, (leaf) => new DocsMirrorView(leaf, this));
-    this.plugin.addCommand({ id: "open", name: t("command.open"), callback: () => { void activateView(this.app); } });
+    addOpenSidebarCommand(this.plugin, { id: "open", lang: getLang(), open: () => { void activateView(this.app); } });
     this.plugin.addCommand({ id: "sync-now", name: t("command.syncNow"), callback: () => { this.syncNow(); } });
     this.plugin.addCommand({ id: "show-plan", name: t("command.showPlan"), callback: () => { void this.showPlan(); } });
     this.plugin.addCommand({
@@ -130,7 +142,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     // Ein laufender Lauf hört auf, bevor das Plugin verschwindet: die Datei, an der er schreibt, wird fertig, die nächste nicht begonnen.
     this.abort?.abort();
     this.macrotask.close();
-    this.listeners.clear();
+    this.changes.clear();
   }
 
   /* ── Host der Ansicht ───────────────────────────────────── */
@@ -144,7 +156,8 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
       progress: this.progress,
       waiting: pending !== null,
       reasons: pending?.reasons ?? [],
-      held: this.runner.held(),
+      held: this.runner.held().filter((h) => !this.reviewed.has(h.path)),
+      invalidPatterns: parsePatterns(this.settings.patterns.join("\n")).invalid,
     }, { time: (ms) => new Date(ms).toLocaleString(getLang()) });
   }
 
@@ -183,8 +196,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   mirroredFiles(): number { return this.device.manifestSize(); }
 
   onChange(cb: () => void): () => void {
-    this.listeners.add(cb);
-    return () => { this.listeners.delete(cb); };
+    return this.changes.on(cb);
   }
 
   /** Host-Aktionen sind `void` (UI-STANDARD §4); die Arbeit steckt in `sync` und `executePlan`. */
@@ -231,6 +243,104 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     }
     if (!ok || this.unloaded) return;
     await this.perform("manual", (signal, onProgress) => this.runner.execute(chosen, signal, onProgress));
+  }
+
+  review(path: string): void {
+    void this.reviewHeld(path);
+  }
+
+  /** „Prüfen“: genau diese Datei geht mit Prüffenster an den Pseudonymizer und wird nach der Entscheidung geschrieben. Sonst wird nichts geschrieben, angelegt oder gelöscht,
+   *  und nur dieser Durchgang darf ein Fenster öffnen. */
+  async reviewHeld(path: string): Promise<void> {
+    if (this.unloaded) return;
+    if (!Platform.isDesktopApp) {
+      new Notice(t("notice.desktopOnly"));
+      return;
+    }
+    if (this.running || this.confirming) {
+      new Notice(t("notice.alreadyRunning"));
+      return;
+    }
+    if (!createProtector(this.app, this.plugin.manifest.id).ready()) {
+      new Notice(t("notice.pseudonymizerNotReady"));
+      return;
+    }
+    if (this.runner.pending() !== null) {
+      new Notice(t("notice.waiting"));
+      return;
+    }
+    const controller = new AbortController();
+    this.abort = controller;
+    this.runSource = createFolderReadPort(this.root);
+    this.running = true;
+    this.progress = null;
+    this.notify();
+    try {
+      await this.writeReviewed(path, controller.signal);
+    } catch {
+      if (!this.unloaded) new Notice(t(controller.signal.aborted ? "notice.cancelled" : "notice.failed"));
+    } finally {
+      this.runSource = null;
+      this.running = false;
+      this.abort = null;
+      this.notify();
+    }
+  }
+
+  /** Plant wie ein Lauf (nur lesend) und führt aus dem Plan allein den Eintrag von `path` aus. */
+  private async writeReviewed(path: string, signal: AbortSignal): Promise<void> {
+    const deps = this.deps;
+    const settings = this.settings;
+    const state = await deps.state.load();
+    const check = validateMirrorRoot(state.root);
+    // Geänderte Wurzel oder Einstellungen: erst ein Lauf, der nachfragt; die Liste der Wartenden stammt aus dem alten Stand.
+    if (!check.ok || settings.pseudonymize === "off" || state.fingerprint !== mirrorFingerprint(settings, check.root)) {
+      new Notice(t("notice.reviewStale"));
+      return;
+    }
+    const rawBase = deps.vaultBasePath?.() ?? null;
+    const resolved = deps.resolvePaths?.(check.root, rawBase) ?? { root: check.root, vaultBase: rawBase };
+    const where = locatePath(resolved.root, resolved.vaultBase);
+    if (where.kind === "same") return;
+    const step = async (): Promise<void> => {
+      await this.macrotask.pause();
+      if (signal.aborted) throw new Error(ABORTED_ERROR);
+    };
+    const pacer = createCooperativeYield({ yieldToUi: step });
+    const scan = await scanMirrorSource(deps.source, settings, async () => { await pacer.tick(); }, { skipPaths: where.kind === "below" ? [where.rel] : [] });
+    const manifest = state.manifest ?? {};
+    const plan = await buildMirrorPlan({
+      scan, manifest, vault: deps.vault, readSource: deps.readSource,
+      privacy: { mode: settings.pseudonymize, ready: true }, step: async () => { await pacer.tick(); },
+    });
+    const item = plan.items.find((i) => i.path === path && i.src !== undefined && (i.cls === "new" || i.cls === "changed" || i.cls === "vault-modified"));
+    if (item === undefined || plan.sourceState !== "ok") {
+      new Notice(t("notice.reviewGone"));
+      return;
+    }
+    let wanted = true;
+    const result = await applyMirrorPlan(
+      { ...plan, items: [item], forget: [], skipped: { symlinks: 0, tooBig: 0, otherType: 0 }, ...(plan.privacy ? { privacy: { ...plan.privacy, unverifiable: 0, leftover: 0, plainOther: 0 } } : {}) },
+      manifest,
+      {
+        vault: deps.vault, readSource: deps.readSource, yieldToUi: deps.yieldToUi, signal, onProgress: () => {},
+        saveManifest: (m) => deps.state.save({ manifest: m }),
+        protector: createProtector(this.app, this.plugin.manifest.id, {
+          takeReview: (p) => {
+            if (!wanted || p !== path) return false;
+            wanted = false;
+            return true;
+          },
+        }),
+      },
+      { overwrite: new Set(), saveEvery: 1 },
+    );
+    if (this.unloaded) return;
+    if (result.counts.created + result.counts.updated > 0) {
+      this.reviewed.add(path);
+      new Notice(t("notice.done", 1, 0));
+    } else if (result.held.length > 0) new Notice(tn("notice.held", 1));
+    else new Notice(t("notice.failed"));
   }
 
   cancel(): void {
@@ -353,6 +463,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
           new Notice(t("notice.cancelled"));
           return;
         }
+        this.reviewed.clear();
         this.last = outcome.info;
         const c = outcome.info.counts;
         const stale = c.stale ? ` ${tn("notice.stale", c.stale)}` : "";
@@ -384,9 +495,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   }
 
   private notify(): void {
-    for (const cb of [...this.listeners]) {
-      try { cb(); } catch { /* eine kaputte Ansicht darf den Lauf nicht stören */ }
-    }
+    this.changes.emit();
   }
 
   private warnLarge(bytes: number): void {

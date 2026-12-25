@@ -6,11 +6,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- A file that waits for the pseudonymizer review has a **Review** button in the sidebar; after your decision it is written.
+- **Review** next to each file that waits for review under **Not written** opens the review window of the Pseudonymizer for that one file. Once you have decided, the file is written; if you close the window or something in the file still cannot be checked, it stays held back.
 
 ### Changed
 
-- The command that opens the sidebar is now called “Open sidebar”; your shortcut stays.
+- The command **Open sync sidebar** is now called **Open sidebar**. Hotkeys you assigned keep working.
 
 ## [0.7.3] — 2026-12-23
 

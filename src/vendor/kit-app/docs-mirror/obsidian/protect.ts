@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.161.1, src/apps/docs-mirror/obsidian/protect.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-/** Die Pseudonymisierung einer Markdown-Datei auf dem Weg in den Vault: Kit-Stapel (`pseudonymizeBatch`, nie mit Fenster) gegen das Plugin `pseudonymizer` IM ZIEL-VAULT, mit dessen Tabelle.
+// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/protect.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** Die Pseudonymisierung einer Markdown-Datei auf dem Weg in den Vault: Kit-Stapel (`pseudonymizeBatch`, mit Fenster nur, wenn der Nutzer in der Seitenleiste „Prüfen“ wählt) gegen das Plugin `pseudonymizer` IM ZIEL-VAULT, mit dessen Tabelle.
  *
  *  Gesendet werden der Zielpfad (je Segment ein Teil der Art `filename`), die Text-Eigenschaften und der Text (`splitNote` der App `pseudonymizer`: derselbe Weg wie „Diese Notiz pseudonymisieren“;
  *  ein Block als Ganzes wäre für die Engine geschützt). Umbenannt wird nicht: Ein Name im Pfad heißt in „Verlangt“ „nicht prüfbar“, in „Wenn verfügbar“ bleibt der Pfad und die Datei gilt nur
@@ -30,16 +30,18 @@ const unchanged = (outcome: PseudonymizeOutcome, part: TransformPart): boolean =
 export interface ProtectorOptions {
   /** Nur für Tests; Vorgabe Obsidians `parseYaml`. */
   parseYaml?: (yaml: string) => unknown;
+  /** `true`, wenn der Nutzer für diese Datei das Prüffenster verlangt hat; gefragt wird einmal je Durchgang, die Antwort verbraucht den Wunsch. Fehlt es, öffnet sich nie eines. */
+  takeReview?: (path: string) => boolean;
 }
 
 export function createProtector(app: App, caller: string, options: ProtectorOptions = {}): Protector {
   const yaml = options.parseYaml ?? ((text: string): unknown => parseYaml(text) as unknown);
-  /** Eine Anfrage an den Pseudonymizer, nie mit Fenster. `outcome` fehlt, wenn keine Antwort kam. */
+  /** Eine Anfrage an den Pseudonymizer, mit Fenster nur auf ausdrücklichen Wunsch (`interactive`). `outcome` fehlt, wenn keine Antwort kam. */
   const ask = async (
-    mode: Exclude<PseudonymizeMode, "off">, path: string, parts: TransformPart[], signal: AbortSignal,
+    mode: Exclude<PseudonymizeMode, "off">, path: string, parts: TransformPart[], signal: AbortSignal, interactive = false,
   ): Promise<{ stop: PseudonymizeBatchStopReason } | { outcome: PseudonymizeOutcome | undefined }> => {
     // Der Schlüssel landet in der Tabelle, sobald jemand „hier lassen“ sagt: deshalb ein Hash, nie der Pfad.
-    const req = { caller, documentKey: `docs-mirror:${sha256HexUtf8(path)}`, interactive: false, parts };
+    const req = { caller, documentKey: `docs-mirror:${sha256HexUtf8(path)}`, interactive, parts };
     let outcome: PseudonymizeOutcome | undefined;
     const run = await pseudonymizeBatch([{ key: "file", req }], {
       port: pseudonymizePort(app, mode, { strings: { lang: getLang() === "de" ? "de" : "en" } }),
@@ -85,7 +87,7 @@ export function createProtector(app: App, caller: string, options: ProtectorOpti
           ...names.map((value, i): TransformPart => ({ id: `${PATH_PART}${i}`, kind: "filename", value })),
           ...split.parts.map((p) => (p.id === BODY_PART ? { ...p, value: `\n${p.value}` } : p)),
         ];
-        const answer = await ask(mode, path, parts, signal);
+        const answer = await ask(mode, path, parts, signal, options.takeReview?.(path) ?? false);
         if ("stop" in answer) return { kind: "stop", why: answer.stop };
         const outcome = answer.outcome;
         if (outcome === undefined) return { kind: "error" };

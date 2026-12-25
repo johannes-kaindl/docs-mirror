@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.161.1"
+      "ref": "0.168.0"
     },
     "code-kit": {
-      "ref": "0.131.1"
+      "ref": "0.145.0"
     }
   },
   "targets": [
@@ -55,7 +55,11 @@
         "path-location",
         "string-list",
         "timeout",
-        "validate-input"
+        "validate-input",
+        "local-stamp",
+        "text-clip",
+        "typed-emitter",
+        "visible-line"
       ]
     },
     {
@@ -99,7 +103,8 @@
         "external-settings",
         "folder-read-port",
         "plugin-dir",
-        "shared-settings"
+        "shared-settings",
+        "replace-file-safely"
       ],
       "rewrite": [
         [
@@ -142,7 +147,8 @@
         "pseudonymize-mode",
         "shared-settings",
         "tasknotes-provider",
-        "tool-provider"
+        "tool-provider",
+        "note-fields"
       ],
       "rewrite": [
         [

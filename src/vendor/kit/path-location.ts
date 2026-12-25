@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.1, src/ts/pure/path-location.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.145.0, src/ts/pure/path-location.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Where one directory lies relative to another, on file system paths as strings (an export target, a vault beside a source
  *  folder): below it, the same, or outside. Whole segments only, `\` like `/`, NFC, no case difference unless `caseSensitive`.
  *
