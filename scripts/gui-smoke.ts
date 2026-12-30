@@ -22,7 +22,8 @@
  * Prozess der Zweitinstanz je Messlauf neu starten (recycelte Fenster altern, Dach-Regel Welle 11). Ein Lauf stellt den gerätelokalen
  * Zustand des Plugins selbst zurück (localStorage-Schlüssel, Plugin neu laden); `--setup` baut Vault und Quellen neu.
  *
- * Flags: `--port` (Pflicht), `--setup`, `--bilder <ordner>` (Screenshots; ohne Ordner keine), `--ohne-gross` (die Punkte mit der großen
+ * Flags: `--port` (Pflicht), `--nur-neu` (nur Punkt 0, V1 bis V6 und die acht Punkte zur Einstellungsdatei, alle anderen `skipped`;
+ * Gegenprobe gegen einen älteren Stand zusammen mit `--mutiert`), `--setup`, `--bilder <ordner>` (Screenshots; ohne Ordner keine), `--ohne-gross` (die Punkte mit der großen
  * Quelle werden `skipped`, für kurze Mutationsläufe), `--mutiert` (der Vault trägt absichtlich ein anderes main.js: Herkunftsprüfung aus,
  * nur für die Gegenprobe), `--mutiertes-main <datei>` zusammen mit `--setup` (legt es in den Plugin-Ordner des Vaults).
  *
@@ -30,16 +31,17 @@
  *
  * Typen: `tsconfig.scripts.json` (im `gate` über `npm run typecheck:scripts`).
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cwd } from "node:process";
 
 import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, clickReal, istAbgebrochen, notices, pollUntil, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
+import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, clickReal, istAbgebrochen, klicke, mitAufraeumen, notices, pollUntil, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 import { MB } from "../src/vendor/kit-app/docs-mirror/core/settings.js";
 import { gegenprobeErreichbarkeit, messeErreichbarkeit, zeichnePflicht } from "../../../tools/obsidian-cdp/pflichtpunkte.js";
 import { capture, setWindowSize } from "../../../tools/obsidian-cdp/shot.js";
+import { EINSTELLUNGSDATEI_PUNKTE, pruefeEinstellungsdatei } from "../../../tools/obsidian-cdp/einstellungsdatei.js";
 
 const REPO_NAME = "docs-mirror";
 const PLUGIN_ID = "docs-mirror";
@@ -137,6 +139,13 @@ const PUNKTE = [
   "PS5 „Prüfen“ je wartender Datei: per Tab erreichbar, Abbrechen schreibt nichts",
   "PS6 „Prüfen“ je wartender Datei: nach Bestätigen ist genau diese Datei geschrieben, die anderen unverändert",
   "M4 adapter.stat unter einem Pfad, dessen Elternteil eine Datei ist (gemessen)",
+  "V1 Datei mit neuem Befehl: nicht geschrieben, Seitenleiste bietet „Approve“ je Datei und „Approve all“ je Quellordner, die Datei ohne Befehl ist byte-gleich geschrieben",
+  "V2 „Approve“ schreibt genau diese Datei byte-gleich, die andere wartet weiter",
+  "V3 CLI plan: ein Steuerzeichen aus einem Dateinamen steht als Ersatzzeichen in der Antwort",
+  "V4 data.json schreibgeschützt: ein Hinweis sagt, dass die Einstellungen nicht gespeichert sind",
+  "V5 Pseudonymizer wartet auf seine Einstellungen (Attrappe), „Wenn verfügbar“: die Vorschau nennt den Grund, keine Markdown-Datei geschrieben",
+  "V6 Anfrage an den Pseudonymizer (Attrappe) trägt acceptSpaced",
+  ...EINSTELLUNGSDATEI_PUNKTE,
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -417,6 +426,163 @@ async function bildHell(cdp: Cdp, ziel: Cdp, name: string): Promise<void> {
   await cdp.evaluate(setze(vorher));
 }
 
+/* ── V: neue Befehle, Steuerzeichen, Speichern, wartender Pseudonymizer ───────────────────────────────────────────────
+ * Die Punkte richten ihren Stand selbst her (Plugin aus, Einstellungsdatei und Gerätezustand weg, eigene Quelle `neu`), darum laufen sie
+ * auch allein (`--nur-neu`). Die Einstellungsdatei-Punkte kommen aus dem zentralen Baustein und laufen zuletzt: das Plugin startet dabei oft neu. */
+
+async function punkteNeu(cdp: Cdp, port: number, basePath: string, configDir: string): Promise<void> {
+  const NEU = join(SRC_BASE, "neu");
+  const BEFEHL = "nrepo/docs/befehl.md";
+  const ZWEIT = "nrepo/docs/zweit.md";
+  const SCHLICHT = "nrepo/docs/schlicht.md";
+  const STEUER = "nrepo/docs/steuer\u001b[2J.md";
+  const DATA = join(basePath, configDir, "plugins", PLUGIN_ID, "data.json");
+  const quelle = (rel: string, inhalt: string): void => { mkdirSync(dirname(join(NEU, rel)), { recursive: true }); writeFileSync(join(NEU, rel), inhalt); };
+
+  const frisch = async (): Promise<void> => {
+    await cdp.evaluate(`
+      const id = ${q(PLUGIN_ID)};
+      await app.plugins.disablePlugin(id);
+      for (const k of ["root", "manifest", "fingerprint", "last", "approvals"]) app.saveLocalStorage(id + ":" + k, null);
+      const f = app.vault.configDir + "/plugins/" + id + "/data.json";
+      if (await app.vault.adapter.exists(f)) await app.vault.adapter.remove(f);
+      if (await app.vault.adapter.exists("nrepo")) await app.vault.adapter.rmdir("nrepo", true);
+      await app.plugins.enablePlugin(id);
+      app.commands.executeCommandById(id + ":open"); app.workspace.rightSplit.expand();
+      return true;
+    `);
+    await sleep(800);
+    await clearNotices(cdp);
+  };
+  const ruhig = `${P}.running !== true && ${P}.isConfirming() !== true`;
+  const plane = async (): Promise<void> => {
+    await cdp.evaluate(`void ${P}.sync(); return true;`);
+    await warteRenderer(cdp, ruhig, 30000, 100);
+    await sleep(400);
+  };
+  /** Planen und, falls der Plan wartet, über den Dialog ausführen. */
+  const lauf = async (): Promise<void> => {
+    await plane();
+    if (await cdp.evaluate<boolean>(`return ${P}.waitingPlan() !== null;`)) {
+      await cdp.evaluate(`void ${P}.executePlan("all"); return true;`);
+      if (await leseDialog(cdp, 3000)) await klickeDialogKnopf(cdp, "Run plan");
+      await warteRenderer(cdp, ruhig, 30000, 100);
+    }
+    await sleep(400);
+  };
+  const vault = (rel: string): Promise<string | null> => vaultLies(cdp, rel);
+  const leiste = (): Promise<string> => cdp.evaluate<string>(`const v = document.querySelector(".dmr-view"); return v ? (v.textContent || "") : "";`);
+  const knoepfe = (text: string): Promise<number> => cdp.evaluate<number>(`return Array.from(document.querySelectorAll(".dmr-view button")).filter((b) => (b.textContent || "").trim() === ${q(text)}).length;`);
+
+  rmSync(NEU, { recursive: true, force: true });
+  quelle(BEFEHL, "# Befehl\n\nTitel: <% tp.file.title %>\n");
+  quelle(ZWEIT, "# Zweit\n\nDatum: <% tp.date.now() %>\n");
+  quelle(SCHLICHT, "# Schlicht\n\nOhne Befehl: 100 % <b>fett</b>\n");
+  quelle(STEUER, "# Steuerzeichen im Namen\n");
+
+  console.log("\nV3 · Steuerzeichen am CLI");
+  await frisch();
+  await setzeWurzel(cdp, port, NEU);
+  await plane();
+  const antwort = await cdp.evaluate<string>(`
+    const h = ${CLI_HANDLER}[${q(`${PLUGIN_ID}:plan`)}];
+    return h ? String(await h({})) : "KEIN HANDLER";
+  `);
+  rec("V3", antwort.includes("steuer") && !antwort.includes("\u001b") && antwort.includes("\uFFFD"),
+    `nennt die Datei=${antwort.includes("steuer")} · enthält ESC=${antwort.includes("\u001b")} · Ersatzzeichen=${antwort.includes("\uFFFD")} · ${q(antwort.slice(0, 220))}`);
+  rmSync(join(NEU, STEUER), { force: true });
+
+  console.log("\nV1 · neue Befehle warten");
+  await lauf();
+  const [b1, z1, s1] = [await vault(BEFEHL), await vault(ZWEIT), await vault(SCHLICHT)];
+  const nApprove = await knoepfe("Approve");
+  const nAlle = await knoepfe("Approve all");
+  const t1 = await leiste();
+  rec("V1", b1 === null && z1 === null && s1 === text(join(NEU, SCHLICHT)) && nApprove === 2 && nAlle === 1 && t1.includes("2 files with new commands in nrepo/docs"),
+    `befehl.md geschrieben=${b1 !== null} · zweit.md geschrieben=${z1 !== null} · schlicht.md byte-gleich=${s1 === text(join(NEU, SCHLICHT))} · Knöpfe „Approve“ ${nApprove}, „Approve all“ ${nAlle} · Gruppentitel=${t1.includes("2 files with new commands in nrepo/docs")}`);
+  await bild(cdp, "23-befehle-warten");
+
+  console.log("\nV2 · Approve je Datei");
+  await clearNotices(cdp);
+  const knopf = `document.querySelector('.dmr-view button[aria-label=' + ${q(q(`Approve ${BEFEHL}`))} + ']')`;
+  const da = await cdp.evaluate<boolean>(`const b = ${knopf}; if (!b) return false; b.closest("details").open = true; b.scrollIntoView({ block: "center" }); return true;`);
+  const geklickt = da && (await clickReal(cdp, knopf));
+  if (geklickt) await warteRenderer(cdp, ruhig, 30000, 100);
+  await sleep(600);
+  const [b2, z2] = [await vault(BEFEHL), await vault(ZWEIT)];
+  const nDanach = await knoepfe("Approve");
+  rec("V2", geklickt && b2 === text(join(NEU, BEFEHL)) && z2 === null && nDanach === 1,
+    `Knopf da=${da}, geklickt=${geklickt} · befehl.md byte-gleich=${b2 === text(join(NEU, BEFEHL))} · zweit.md geschrieben=${z2 !== null} · „Approve“ danach ${nDanach}`);
+
+  console.log("\nV4 · Einstellungsdatei schreibgeschützt");
+  await frisch();
+  await cdp.evaluate(`await ${P}.updateSettings({ deleteThresholdFiles: 8 }); return true;`);
+  await sleep(2000);
+  if (!existsSync(DATA)) unm("V4", `data.json wurde nicht angelegt (${DATA})`);
+  else {
+    await clearNotices(cdp);
+    let meldung = "";
+    await mitAufraeumen(async () => {
+      chmodSync(DATA, 0o444);
+      await cdp.evaluate(`void ${P}.updateSettings({ deleteThresholdFiles: 9 }); return true;`);
+      for (let t = 0; t < 12000 && !/could not be saved/.test(meldung); t += 500) { await sleep(500); meldung = await notices(cdp); }
+    }, () => chmodSync(DATA, 0o644), "data.json wieder beschreibbar");
+    rec("V4", /could not be saved/.test(meldung), `Meldungen: ${q(meldung.slice(0, 220))}`);
+    await clearNotices(cdp);
+  }
+
+  /* V5/V6: eine Attrappe an der Stelle des Plugins `pseudonymizer`, in der Form seines API-Vertrags; das echte Plugin ist dabei nicht geladen. */
+  const attrappe = async (wartet: boolean): Promise<void> => {
+    await cdp.evaluate(`
+      await app.plugins.disablePlugin("pseudonymizer").catch(() => undefined);
+      window.__anfragen = [];
+      app.plugins.plugins.pseudonymizer = { ${wartet ? "waitsForSettings: true, " : ""}api: {
+        version: 1,
+        status: () => ({ state: "ready" }),
+        containsPlaceholder: () => false,
+        restore: (text) => ({ text, restored: 0, unknown: [], forgotten: [] }),
+        transform: async (req) => {
+          window.__anfragen.push({ acceptSpaced: req.acceptSpaced === true });
+          return ${wartet ? `{ error: "not-ready", message: "waiting" }` : `{ parts: req.parts.map((p) => ({ id: p.id, value: p.value })), entities: [], applied: 0 }`};
+        },
+      } };
+      return true;
+    `);
+  };
+  const weg = async (): Promise<void> => { await cdp.evaluate(`delete app.plugins.plugins.pseudonymizer; delete window.__anfragen; return true;`); };
+  await mitAufraeumen(async () => {
+    console.log("\nV5 · Pseudonymizer wartet");
+    await frisch();
+    await attrappe(true);
+    await cdp.evaluate(`await ${P}.updateSettings({ pseudonymize: "if-available" }); return true;`);
+    await setzeWurzel(cdp, port, NEU);
+    await plane();
+    const t5 = await leiste();
+    const s5 = await vault(SCHLICHT);
+    rec("V5", t5.includes("cannot read its own settings") && s5 === null,
+      `Vorschau nennt den Grund=${t5.includes("cannot read its own settings")} · schlicht.md geschrieben=${s5 !== null}`);
+    await weg();
+
+    console.log("\nV6 · acceptSpaced");
+    await frisch();
+    await attrappe(false);
+    await cdp.evaluate(`await ${P}.updateSettings({ pseudonymize: "if-available" }); return true;`);
+    await setzeWurzel(cdp, port, NEU);
+    await lauf();
+    const anfragen = await cdp.evaluate<{ acceptSpaced: boolean }[]>(`return window.__anfragen;`);
+    rec("V6", anfragen.length > 0 && anfragen.every((a) => a.acceptSpaced),
+      `Anfragen ${anfragen.length}, davon mit acceptSpaced ${anfragen.filter((a) => a.acceptSpaced).length}`);
+  }, weg, "Attrappe des Pseudonymizers entfernen");
+
+  console.log("\nEinstellungsdatei · beschädigt, leer, fehlend, {}");
+  await frisch();
+  await pruefeEinstellungsdatei(cdp, { klicke: (a) => klicke(cdp, a), mitAufraeumen }, bilanz, {
+    pluginId: PLUGIN_ID,
+    gut: { deleteThresholdFiles: 7, pseudonymize: "required" },
+    nachNeubeginn: { deleteThresholdFiles: 20, pseudonymize: "off" },
+  });
+}
+
 /* ── Hauptablauf ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** Einstellung ändern (Fingerabdruck wechselt) und neu planen: der Plan wartet auf Bestätigung. */
@@ -444,6 +610,7 @@ async function main(): Promise<void> {
   if (port === 9222) throw new Error("Port 9222 ist die reguläre Instanz — nie anfassen. Zweitinstanz verwenden.");
   const ohneGross = args.has("ohne-gross");
   const mutiert = args.has("mutiert");
+  const nurNeu = args.has("nur-neu");
   bilderDir = args.value("bilder") ?? null;
 
   console.log(`GUI-Smoke docs-mirror — Obsidian auf Port ${port}${mutiert ? "  [MUTIERTER BUILD — Gegenprobe]" : ""}${ohneGross ? "  [ohne große Quelle]" : ""}`);
@@ -510,6 +677,10 @@ async function main(): Promise<void> {
       w.__smoke.undo = () => { app0.saveLocalStorage = origLs; p.plugin.saveData = origSave; r.run = origRun; };
       return true;
     `);
+
+    // Alles bis M4 entfällt mit `--nur-neu` (Gegenprobe an einem älteren Stand, kurzer Lauf).
+    bestand: {
+    if (nurNeu) break bestand;
 
     /* ── O1 + A ────────────────────────────────────────────────────────────────────────────────────────────────── */
     console.log("\nO1 · Befehl bei eingeklappter Seitenleiste");
@@ -1719,6 +1890,10 @@ async function main(): Promise<void> {
       finally { await app.vault.adapter.remove("m4-datei.md"); }
     `);
     rec("M4", true, m4);
+    }
+
+    await punkteNeu(cdp, port, vaultInfo.basePath, vaultInfo.configDir);
+    if (nurNeu) for (const p of PUNKTE) skipped(p, "mit --nur-neu nicht gefahren");
 
     await cdp.evaluate(`window.__smoke && window.__smoke.undo && window.__smoke.undo(); return true;`);
     await schliesseEinstellungen(cdp).catch(() => undefined);
