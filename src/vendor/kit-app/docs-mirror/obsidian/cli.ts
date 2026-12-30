@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/docs-mirror/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Docs Mirror am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Plan,
  *  Zustand, Lauf und Abbruch sind dieselben Funktionen des Controllers, die Seitenleiste und ihre Knöpfe rufen. Die Texte sind Englisch und laufen nicht über die
  *  Sprachtexte des Plugins. `sync` startet den Lauf und antwortet sofort (`started`, der Vertrag der Läufe, die einen Aufruf überdauern: der Scan einer beliebig
@@ -123,6 +123,7 @@ export function docsMirrorCliActions(host: DocsMirrorController): CliAction[] {
       name: "sync",
       description: "Start a sync run like the Sync now button: scan the source folder, compare it with the vault, write what is new or changed and delete what the plugin mirrored earlier and the source no longer has. "
         + "Answers as soon as the run has started; the status command shows running, plan_waiting and last_sync. A run that needs a confirmation writes nothing: the plan waits, read it with plan and run it in the sidebar of the plugin. "
+        + "A Markdown file that brings a new command like <% … %> is not written until you approve it in the sidebar (unless the settings say to always copy such files). "
         + "Refused while a run is under way and on a device without a source folder. Needs the switch delete, because the run can delete mirrored copies the source no longer has.",
       writes: true,
       dryRun: true,
@@ -190,8 +191,10 @@ export function docsMirrorCliState(host: DocsMirrorController): Record<string, u
       ...(last.counts.attachments === undefined ? {} : { last_attachments: last.counts.attachments }),
       ...(last.counts.stale === undefined ? {} : { last_stale: last.counts.stale }),
       ...(last.counts.plain === undefined ? {} : { last_plain: last.counts.plain }),
+      ...(last.counts.commands === undefined ? {} : { last_commands: last.counts.commands }),
     }),
     sync_on_start: s.syncOnStart,
+    copy_commands: s.copyCommands,
     pseudonymize: s.pseudonymize,
     folder_patterns: cliStateText(s.patterns.join(", ")),
     file_types: cliStateText(s.extensions.join(", ")),

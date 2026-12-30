@@ -1,4 +1,4 @@
-// vendored from code-kit@0.145.0, src/ts/pure/mirror-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.152.0, src/ts/pure/mirror-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror, one run: load the device state, scan, plan, safeguards, ask (`waiting`) or apply, store the result. One run at a time; `run` and
  *  `execute` never throw on a failing source or store. `MirrorRunInfo.error` holds the stable codes `notice.failed`, `notice.partial`,
  *  `notice.pseudonymizerStopped`, `notice.aborted`, `notice.blocked.empty` and `status.unreachable` (stored on devices, so they keep their origin's spelling). Pure.
@@ -6,7 +6,7 @@
  *  `path-location` `locatePath`. */
 import { createBusyGuard } from "./busy-guard";
 import { createCooperativeYield } from "./cooperative-yield";
-import { applyMirrorPlan, type MirrorHeldFile, type MirrorProtector, type MirrorRunCounts } from "./mirror-apply";
+import { applyMirrorPlan, type MirrorApplyOptions, type MirrorHeldFile, type MirrorProtector, type MirrorRunCounts } from "./mirror-apply";
 import type { MirrorManifest } from "./mirror-manifest";
 import { buildMirrorPlan, checkMirrorGuards, mirrorFingerprint, type MirrorConfirmReason, type MirrorPlan, type MirrorPlanClass, type MirrorVaultPort } from "./mirror-plan";
 import { scanMirrorSource, type MirrorSettings, type MirrorSourcePort } from "./mirror-scan";
@@ -24,7 +24,7 @@ export type MirrorRunStatus = "not-configured" | "never" | "running" | "waiting"
 
 const COUNT_KEYS = ["created", "updated", "unchanged", "deleted", "overwritten", "skipped", "errors"] as const;
 /** Spätere Zähler: fehlen in gespeicherten Läufen. */
-export const MIRROR_PRIVACY_COUNT_KEYS = ["waiting", "unverifiable", "unavailable", "attachments", "stale", "plain"] as const;
+export const MIRROR_PRIVACY_COUNT_KEYS = ["waiting", "unverifiable", "unavailable", "attachments", "stale", "plain", "commands"] as const;
 
 /** Liest die letzte Lauf-Info; bei jedem Defekt null (der Status fällt dann auf „nie gelaufen“). */
 export function parseMirrorRunInfo(raw: unknown): MirrorRunInfo | null {
@@ -106,6 +106,8 @@ export interface MirrorRunnerDeps<Stop extends string = string, Place = unknown>
   paceEveryMs?: number;
   /** Die Pseudonymisierung; der Schalter steht in den Einstellungen. Fehlt sie bei eingeschaltetem Schalter, wird keine Markdown-Datei geschrieben. */
   protector?: MirrorProtector<Stop, Place>;
+  /** Freigabe neuer Befehle, weitergereicht an `applyMirrorPlan` (auch beim Lauf beim Start). Fehlt sie, wird nichts deswegen zurückgehalten. */
+  commands?: MirrorApplyOptions["commands"];
 }
 
 export type MirrorRunOutcome<Stop extends string = string> =
@@ -122,7 +124,7 @@ export interface MirrorRunner<Stop extends string = string, Place = unknown> {
   run(mode: "manual" | "startup", signal: AbortSignal, onProgress?: MirrorProgress): Promise<MirrorRunOutcome<Stop>>;
   execute(overwrite: ReadonlySet<string> | "all", signal: AbortSignal, onProgress?: MirrorProgress): Promise<MirrorRunOutcome<Stop>>;
   pending(): MirrorPlan | null;
-  /** Vom Pseudonymizer im letzten ausgeführten Lauf zurückgehaltene Dateien (nur im Speicher: ihre Pfade werden nie abgelegt). */
+  /** Im letzten ausgeführten Lauf zurückgehaltene Dateien (nur im Speicher: ihre Pfade werden nie abgelegt). */
   held(): readonly MirrorHeldFile<Stop, Place>[];
   isBusy(): boolean;
 }
@@ -239,7 +241,7 @@ export function createMirrorRunner<Stop extends string = string, Place = unknown
         onProgress: onProgress ?? (() => {}),
         saveManifest: (m) => deps.state.save({ manifest: m }),
         protector: deps.protector,
-      }, { overwrite, saveEvery: SAVE_EVERY });
+      }, { overwrite, saveEvery: SAVE_EVERY, commands: deps.commands });
       aborted = r.aborted;
       info = { at: deps.now(), ok: r.counts.errors === 0, counts: r.counts, fingerprint };
       if (r.counts.errors > 0) info.error = "notice.partial";

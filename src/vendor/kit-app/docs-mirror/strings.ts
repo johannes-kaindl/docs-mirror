@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/docs-mirror/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Docs Mirror (UI-STANDARD §10): EN kanonisch, DE vollständig (der Typ erzwingt die Schlüsselmenge, `tests/apps/docs-mirror/strings.test.ts` die Platzhalter).
  *  Platzhalter sind positional ({0}, {1}, …), wie im Kit-`t`. Zählformen: `<base>.one` bei genau 1, sonst `<base>.many`; `tn` wählt die Form. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`). */
 import { typedI18n } from "../../kit/i18n";
@@ -46,6 +46,7 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "plan.reason.recheck": "Mirrored earlier without pseudonymization: written again.",
   "plan.reason.waiting-review": "Waiting for review in the pseudonymizer.",
   "plan.reason.not-checkable": "Could not be checked completely: held back.",
+  "plan.reason.commands": "Brings new commands: waits for your approval.",
   "plan.reason.absent": "The pseudonymizer plugin is missing.",
   "plan.reason.locked": "The pseudonymizer is locked.",
   "plan.reason.unavailable": "The pseudonymizer is not ready.",
@@ -58,7 +59,15 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "plan.plainOther.many": "{0} files that are not Markdown are written without pseudonymization",
   "plan.notReady.required": "The pseudonymizer is not ready: no Markdown file would be written.",
   "plan.notReady.if-available": "The pseudonymizer is not ready: Markdown files are written as plain text.",
+  "plan.pseudonymizerWaits": "The pseudonymizer cannot read its own settings and is waiting for them: no Markdown file would be written.",
 
+  "held.commands.one": "{0} file with new commands in {1}",
+  "held.commands.many": "{0} files with new commands in {1}",
+  "held.commandsHint": "New commands like <% … %> can be run by a plugin such as Templater. These files are written only after you approve them; an approval holds for exactly this content.",
+  "held.approve": "Approve",
+  "held.approveAria": "Approve {0}",
+  "held.approveAll": "Approve all",
+  "held.approveAllAria": "Approve all files in {0}",
   "held.review": "Review",
   "held.reviewAria": "Review {0}",
   "held.waiting.one": "{0} file waiting for review",
@@ -91,6 +100,7 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "count.waiting": "Waiting for review",
   "count.unverifiable": "Not checkable",
   "count.plain": "Not pseudonymized",
+  "count.commands": "New commands, not written",
   "count.unavailable": "Pseudonymizer missing or locked",
   "count.attachments": "Not Markdown, not mirrored",
   "count.stale": "Unchecked, still in the vault",
@@ -147,8 +157,10 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "settings.dotFoldersDesc": "Include folders whose names start with a dot. Off by default.",
   "settings.syncOnStart": "Sync when the vault starts",
   "settings.syncOnStartDesc": "Run a sync after the vault has loaded. A run that needs confirmation waits in the sidebar and opens no dialog.",
+  "settings.copyCommands": "Always copy files with new commands",
+  "settings.copyCommandsDesc": "Off by default. When on, files that bring a new command like <% … %> are written without your approval, and a plugin such as Templater in this vault can run it.",
   "settings.pseudonymize": "Pseudonymize",
-  "settings.pseudonymizeDesc": "Replaces personal data in Markdown files with placeholders (pseudonymizer plugin in this vault). If available: plain text while it is not ready. Required: only checked files are written. Nothing in code, comments, links, URLs, tags or property names is replaced; a name that no rule detects cannot be found.",
+  "settings.pseudonymizeDesc": "Replaces personal data in Markdown files with placeholders (pseudonymizer plugin in this vault). If available: plain text if it is missing, not set up or locked; if it cannot read its own settings, Markdown files wait for a later sync. Required: only checked files are written. Nothing in code, comments, links, URLs, tags or property names is replaced; a name that no rule detects cannot be found.",
   "settings.pseudonymizeOff": "Off",
   "settings.pseudonymizeIfAvailable": "If available",
   "settings.pseudonymizeRequired": "Required",
@@ -180,6 +192,13 @@ export const DOCS_MIRROR_STRINGS_EN = {
   "notice.partial": "Sync finished with errors: some files were skipped.",
   "notice.aborted": "The last sync was cancelled while writing; files not yet written follow on the next sync.",
   "notice.pseudonymizerStopped": "Sync stopped: the pseudonymizer is not available. Nothing unchecked was written.",
+  "notice.pseudonymizerWaits": "It cannot read its own settings and is waiting for them. Sync again once it is running.",
+  "notice.commands.one": "{0} file with new commands was not written: approve it in the sidebar.",
+  "notice.commands.many": "{0} files with new commands were not written: approve them in the sidebar.",
+  "notice.approveStale": "Approved. The source or the settings changed since the last sync: sync to write the files.",
+  "notice.approveGone": "These files no longer wait for approval. Sync again.",
+  "notice.approveLater.one": "{0} approved file is not written yet: the vault holds a different version. The next sync overwrites a file edited in the vault, and a conflict only if you tick it.",
+  "notice.approveLater.many": "{0} approved files are not written yet: the vault holds different versions. The next sync overwrites files edited in the vault, and conflicts only if you tick them.",
   "notice.reviewStale": "The source or the settings changed since the last sync. Sync first, then review.",
   "notice.reviewGone": "This file no longer waits for review. Sync again.",
   "notice.pseudonymizerNotReady": "The pseudonymizer is not ready. Nothing was checked again.",
@@ -234,6 +253,7 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "plan.reason.recheck": "Früher ohne Pseudonymisierung gespiegelt: wird neu geschrieben.",
   "plan.reason.waiting-review": "Wartet auf Prüfung im Pseudonymizer.",
   "plan.reason.not-checkable": "Ließ sich nicht vollständig prüfen: zurückgehalten.",
+  "plan.reason.commands": "Bringt neue Befehle mit: wartet auf deine Freigabe.",
   "plan.reason.absent": "Das Plugin pseudonymizer fehlt.",
   "plan.reason.locked": "Der Pseudonymizer ist gesperrt.",
   "plan.reason.unavailable": "Der Pseudonymizer ist nicht bereit.",
@@ -246,7 +266,15 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "plan.plainOther.many": "{0} Dateien ohne Markdown werden ohne Pseudonymisierung geschrieben",
   "plan.notReady.required": "Der Pseudonymizer ist nicht bereit: Es würde keine Markdown-Datei geschrieben.",
   "plan.notReady.if-available": "Der Pseudonymizer ist nicht bereit: Markdown-Dateien werden im Klartext geschrieben.",
+  "plan.pseudonymizerWaits": "Der Pseudonymizer kann seine eigenen Einstellungen nicht lesen und wartet darauf: Es würde keine Markdown-Datei geschrieben.",
 
+  "held.commands.one": "{0} Datei mit neuen Befehlen in {1}",
+  "held.commands.many": "{0} Dateien mit neuen Befehlen in {1}",
+  "held.commandsHint": "Neue Befehle der Art <% … %> kann ein Plugin wie Templater ausführen. Diese Dateien werden erst nach deiner Freigabe geschrieben; die Freigabe gilt für genau diesen Inhalt.",
+  "held.approve": "Freigeben",
+  "held.approveAria": "{0} freigeben",
+  "held.approveAll": "Alle freigeben",
+  "held.approveAllAria": "Alle Dateien in {0} freigeben",
   "held.review": "Prüfen",
   "held.reviewAria": "{0} prüfen",
   "held.waiting.one": "{0} Datei wartet auf Prüfung",
@@ -279,6 +307,7 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "count.waiting": "Wartet auf Prüfung",
   "count.unverifiable": "Nicht prüfbar",
   "count.plain": "Nicht pseudonymisiert",
+  "count.commands": "Neue Befehle, nicht geschrieben",
   "count.unavailable": "Pseudonymizer fehlt oder gesperrt",
   "count.attachments": "Ohne Markdown, nicht gespiegelt",
   "count.stale": "Ungeprüft, noch im Vault",
@@ -335,8 +364,10 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "settings.dotFoldersDesc": "Ordner einbeziehen, deren Name mit einem Punkt beginnt. Standardmäßig aus.",
   "settings.syncOnStart": "Beim Vault-Start synchronisieren",
   "settings.syncOnStartDesc": "Nach dem Laden des Vaults einen Lauf starten. Ein Lauf, der eine Bestätigung braucht, wartet in der Seitenleiste und öffnet kein Fenster.",
+  "settings.copyCommands": "Dateien mit neuen Befehlen immer kopieren",
+  "settings.copyCommandsDesc": "Standardmäßig aus. Ist der Schalter an, werden Dateien, die einen neuen Befehl der Art <% … %> mitbringen, ohne deine Freigabe geschrieben, und ein Plugin wie Templater in diesem Vault kann ihn ausführen.",
   "settings.pseudonymize": "Pseudonymisieren",
-  "settings.pseudonymizeDesc": "Ersetzt personenbezogene Daten in Markdown-Dateien durch Platzhalter (Plugin pseudonymizer in diesem Vault). Wenn verfügbar: Klartext, solange es nicht bereit ist. Verlangt: nur geprüfte Dateien. In Code, Kommentaren, Links, URLs, Tags und Eigenschaftsnamen wird nichts ersetzt; einen Namen, den keine Regel erkennt, kann niemand finden.",
+  "settings.pseudonymizeDesc": "Ersetzt personenbezogene Daten in Markdown-Dateien durch Platzhalter (Plugin pseudonymizer in diesem Vault). Wenn verfügbar: Klartext, wenn es fehlt, nicht eingerichtet oder gesperrt ist; kann es seine eigenen Einstellungen nicht lesen, warten Markdown-Dateien auf einen späteren Lauf. Verlangt: nur geprüfte Dateien. In Code, Kommentaren, Links, URLs, Tags und Eigenschaftsnamen wird nichts ersetzt; einen Namen, den keine Regel erkennt, kann niemand finden.",
   "settings.pseudonymizeOff": "Aus",
   "settings.pseudonymizeIfAvailable": "Wenn verfügbar",
   "settings.pseudonymizeRequired": "Verlangt",
@@ -368,6 +399,13 @@ export const DOCS_MIRROR_STRINGS_DE: Record<StringKey, string> = {
   "notice.partial": "Lauf mit Fehlern beendet: Einige Dateien wurden übersprungen.",
   "notice.aborted": "Der letzte Lauf wurde beim Schreiben abgebrochen; noch nicht geschriebene Dateien folgen beim nächsten Lauf.",
   "notice.pseudonymizerStopped": "Lauf angehalten: Der Pseudonymizer ist nicht verfügbar. Es wurde nichts Ungeprüftes geschrieben.",
+  "notice.pseudonymizerWaits": "Er kann seine eigenen Einstellungen nicht lesen und wartet darauf. Spiegle noch einmal, sobald er läuft.",
+  "notice.commands.one": "{0} Datei mit neuen Befehlen wurde nicht geschrieben: Gib sie in der Seitenleiste frei.",
+  "notice.commands.many": "{0} Dateien mit neuen Befehlen wurden nicht geschrieben: Gib sie in der Seitenleiste frei.",
+  "notice.approveStale": "Freigegeben. Quelle oder Einstellungen haben sich seit dem letzten Lauf geändert: Synchronisiere, um die Dateien zu schreiben.",
+  "notice.approveGone": "Diese Dateien warten nicht mehr auf Freigabe. Synchronisiere neu.",
+  "notice.approveLater.one": "{0} freigegebene Datei ist noch nicht geschrieben: Im Vault liegt eine andere Fassung. Der nächste Lauf überschreibt eine im Vault veränderte Datei, einen Konflikt nur, wenn du ihn ankreuzt.",
+  "notice.approveLater.many": "{0} freigegebene Dateien sind noch nicht geschrieben: Im Vault liegen andere Fassungen. Der nächste Lauf überschreibt im Vault veränderte Dateien, Konflikte nur, wenn du sie ankreuzt.",
   "notice.reviewStale": "Quelle oder Einstellungen haben sich seit dem letzten Lauf geändert. Erst synchronisieren, dann prüfen.",
   "notice.reviewGone": "Diese Datei wartet nicht mehr auf Prüfung. Synchronisiere neu.",
   "notice.pseudonymizerNotReady": "Der Pseudonymizer ist nicht bereit. Nichts wurde erneut geprüft.",
@@ -382,3 +420,9 @@ export const DOCS_MIRROR_STRINGS = { en: DOCS_MIRROR_STRINGS_EN, de: DOCS_MIRROR
 
 /** `t` und die Zählform `tn` (`<base>.one` bei genau 1, sonst `<base>.many`) über die Schlüssel dieser Tabelle. */
 export const { t, tn } = typedI18n<StringKey>();
+
+/** Was ein Neubeginn mit Standardwerten kostet (Kit `external-settings`, `startOver`). */
+export const START_OVER = {
+  en: "Pseudonymization is then turned off, and patterns and limits have their default values. Check both before the next sync.",
+  de: "Pseudonymisieren ist danach ausgeschaltet, und Muster und Grenzen stehen auf den Standardwerten. Prüf beides vor dem nächsten Abgleich.",
+};

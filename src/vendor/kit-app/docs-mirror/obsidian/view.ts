@@ -1,9 +1,9 @@
-// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/docs-mirror/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { ItemView, type App, type WorkspaceLeaf } from "obsidian";
 import { t } from "../strings";
 import type { ViewModel } from "../core/view-model";
 import { planCardGroups, renderPlan, type OverwriteSelection } from "./plan-view";
-import { keepPlanCardFocus, prunePlanCardSelection, renderPlanCard } from "../../../kit-obsidian/plan-card";
+import { keepPlanCardFocus, prunePlanCardSelection, renderPlanCard, type PlanCardGroup, type PlanCardRow } from "../../../kit-obsidian/plan-card";
 import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { buildStatus, paintStatus, type StatusParts } from "../../../kit-obsidian/status-indicator";
 
@@ -21,6 +21,8 @@ export interface DocsMirrorHost {
   openSettings(): void;
   /** Prüffenster für eine wartende Datei öffnen und sie danach schreiben. */
   review(path: string): void;
+  /** Neue Befehle in diesen wartenden Dateien freigeben und die Dateien schreiben. */
+  approve(paths: readonly string[]): void;
   /** Meldet sich an; der Rückgabewert meldet wieder ab. */
   onChange(cb: () => void): () => void;
 }
@@ -131,9 +133,27 @@ export class DocsMirrorView extends ItemView {
       renderPlanCard(body, {
         heading: t("view.heldHeading"),
         notes: vm.heldNotes,
-        groups: vm.held.map((g) => ({ id: `held-${g.id}`, label: g.label, more: g.more, rows: g.paths.map((p) => ({ key: p, label: p, note: g.notes?.[p] ?? null, ...(g.id === "waiting" ? { action: { label: t("held.review"), ariaLabel: t("held.reviewAria", p), run: (): void => { this.host.review(p); } } } : {}) })) })),
+        groups: vm.held.map((g) => this.heldGroup(g)),
       }, { openState: this.openState });
     }
+  }
+
+  /** Eine Gruppe der Liste „Nicht geschrieben“: „Prüfen“ je Datei beim Pseudonymizer, „Freigeben“ je Datei und je Quellordner bei neuen Befehlen. */
+  private heldGroup(g: ViewModel["held"][number]): PlanCardGroup {
+    const rowAction = (p: string): PlanCardRow["action"] => {
+      if (g.id === "waiting") return { label: t("held.review"), ariaLabel: t("held.reviewAria", p), run: () => { this.host.review(p); } };
+      if (g.id === "commands") return { label: t("held.approve"), ariaLabel: t("held.approveAria", p), run: () => { this.host.approve([p]); } };
+      return undefined;
+    };
+    const all = g.all;
+    return {
+      id: g.folder === undefined ? `held-${g.id}` : `held-${g.id}:${g.folder}`,
+      label: g.label,
+      hint: g.hint ?? null,
+      more: g.more,
+      ...(all === undefined ? {} : { action: { label: t("held.approveAll"), ariaLabel: t("held.approveAllAria", g.folder ?? ""), run: () => { this.host.approve(all); } } }),
+      rows: g.paths.map((p) => ({ key: p, label: p, note: g.notes?.[p] ?? null, action: rowAction(p) })),
+    };
   }
 
   private renderResult(body: HTMLElement, vm: ViewModel): void {

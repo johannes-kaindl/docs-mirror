@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/docs-mirror/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungen von Docs Mirror. Die Seite baut die Kit-Übersicht (`settings-overview`) aus zwei Fachbereichen: „Quelle“ (was gespiegelt wird) und „Lauf“ (wann ein Lauf startet und wann er vorher fragt).
-// Zehn Zeilen: eine Seite mit Abschnitten, keine Unterseiten. K1: Ordnermuster, ausgeschlossene Namen und Dateitypen sind Kit-Zeilenlisten (ein Eintrag je Zeile, Hinweis je Zeile); K5: die Größen und die
+// Elf Zeilen: eine Seite mit Abschnitten, keine Unterseiten. K1: Ordnermuster, ausgeschlossene Namen und Dateitypen sind Kit-Zeilenlisten (ein Eintrag je Zeile, Hinweis je Zeile); K5: die Größen und die
 // Schwelle sind native Zahlenfelder mit Grenzen und Vorgabe (außerhalb der Grenzen speichert Obsidian nichts, das Feld behält die Eingabe). Nur die Wurzel bleibt ein eigenes Feld (Pfad außerhalb des Vaults,
 // Rückmeldung je Grund).
 import { type MirrorRootCheck } from "../../../kit/mirror-run";
@@ -99,6 +99,7 @@ export class DocsMirrorSettingTab extends PluginSettingTab {
         kind: "fach", name: t("settings.areaRun"), desc: t("settings.areaRunDesc"),
         items: [
           { name: t("settings.syncOnStart"), desc: t("settings.syncOnStartDesc"), control: { type: "toggle", key: "syncOnStart" } },
+          { name: t("settings.copyCommands"), desc: t("settings.copyCommandsDesc"), control: { type: "toggle", key: "copyCommands" } },
           { name: t("settings.maxFile"), desc: t("settings.maxFileDesc"), control: { type: "number", key: "maxFileBytes", min: 1 / MB, max: MAX_BYTES / MB, defaultValue: DEFAULT_SETTINGS.maxFileBytes / MB } },
           { name: t("settings.totalSize"), desc: t("settings.totalSizeDesc"), control: { type: "number", key: "maxTotalBytes", min: 1 / MB, max: MAX_BYTES / MB, defaultValue: DEFAULT_SETTINGS.maxTotalBytes / MB } },
           { name: t("settings.threshold"), desc: t("settings.thresholdDesc"), control: { type: "number", key: "deleteThresholdFiles", min: 1, max: MAX_THRESHOLD, step: 1, defaultValue: DEFAULT_SETTINGS.deleteThresholdFiles } },
@@ -134,7 +135,7 @@ export class DocsMirrorSettingTab extends PluginSettingTab {
   }
 
   async setControlValue(key: string, value: unknown): Promise<void> {
-    if (key === "includeDotFolders" || key === "syncOnStart") { await this.host.updateSettings({ [key]: Boolean(value) }); return; }
+    if (key === "includeDotFolders" || key === "syncOnStart" || key === "copyCommands") { await this.host.updateSettings({ [key]: Boolean(value) }); return; }
     if (key === "pseudonymize") {
       const mode = oneOf<PseudonymizeMode>(PSEUDONYMIZE_MODES)(value, this.host.settings.pseudonymize);
       if (mode !== this.host.settings.pseudonymize) await this.host.updateSettings({ pseudonymize: mode });

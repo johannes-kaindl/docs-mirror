@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/docs-mirror/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { check, oneOf, validateSettings, type FieldCheck } from "../../../kit/settings_schema";
 import { PSEUDONYMIZE_MODES, type PseudonymizeMode } from "../../../kit/pseudonymize-mode";
 
@@ -16,6 +16,8 @@ export interface DocsMirrorSettings {
   deleteThresholdFiles: number;
   deleteThresholdPercent: number;
   syncOnStart: boolean;
+  /** Dateien, die eine neue Befehlsform (`<% … %>`) mitbringen, ohne Freigabe schreiben. */
+  copyCommands: boolean;
   /** Markdown-Dateien vor dem Schreiben durch das Plugin `pseudonymizer` im Ziel-Vault schicken: Aus / Wenn verfügbar / Verlangt. */
   pseudonymize: PseudonymizeMode;
 }
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: DocsMirrorSettings = {
   deleteThresholdFiles: 20,
   deleteThresholdPercent: 20,
   syncOnStart: false,
+  copyCommands: false,
   pseudonymize: "off",
 };
 

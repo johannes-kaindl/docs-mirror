@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { ABORTED_ERROR, type ConfirmReason, type Plan, type Progress, type RunInfo, type RunOutcome, type RunStatus, type Runner, type RunnerDeps } from "../core/types";
+// vendored from obsidian-kit@0.173.0, src/apps/docs-mirror/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { ABORTED_ERROR, type ConfirmReason, type HeldFile, type HeldPlace, type Plan, type PlanClass, type Progress, type Protector, type RunInfo, type RunOutcome, type RunStatus, type Runner, type RunnerDeps } from "../core/types";
+import type { PseudonymizeBatchStopReason } from "../../../kit-obsidian/pseudonymizer-batch";
 import { createSignal } from "../../../kit/typed-emitter";
 import { createMirrorRunner, mirrorStatusOf, type MirrorRootCheck, validateMirrorRoot } from "../../../kit/mirror-run";
-import { applyMirrorPlan } from "../../../kit/mirror-apply";
+import { applyMirrorPlan, type MirrorApplyResult } from "../../../kit/mirror-apply";
 import { buildMirrorPlan, mirrorFingerprint } from "../../../kit/mirror-plan";
 import { parsePatterns } from "../../../kit/ignore";
 import { scanMirrorSource } from "../../../kit/mirror-scan";
@@ -20,7 +21,7 @@ import { DocsMirrorSettingTab, type SettingsHost } from "./settings-tab";
 import { createFolderReadPort, desktopRealPath, type FolderReadPort } from "../../../kit-obsidian/folder-read-port";
 import { pluginDir } from "../../../kit-obsidian/plugin-dir";
 import { createVaultPort } from "./vault-io";
-import { createProtector } from "./protect";
+import { createProtector, pseudonymizerWaits } from "./protect";
 import { resolvePseudonymizerCallStrings } from "../../../kit-obsidian/pseudonymizer-call-strings";
 import { activateView, DocsMirrorView, VIEW_TYPE_DOCS_MIRROR, type DocsMirrorHost } from "./view";
 import { formatBytes } from "../../../kit/format-bytes";
@@ -55,8 +56,8 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   private progress: RunProgress | null = null;
   private waitingReasons: ConfirmReason[] = [];
   private abort: AbortController | null = null;
-  /** Seit dem letzten Lauf über „Prüfen“ geschrieben: der Runner führt sie noch als zurückgehalten. */
-  private readonly reviewed = new Set<string>();
+  /** Seit dem letzten Lauf über „Prüfen“ oder „Freigeben“ erledigt: der Runner führt diese Pfade noch als zurückgehalten. `null`: wartet nicht mehr; sonst der neue Haltegrund. */
+  private readonly settled = new Map<string, HeldFile | null>();
   private deps!: RunnerDeps;
   private runSource: FolderReadPort | null = null;
   private startupTimer: number | null = null;
@@ -104,6 +105,8 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
       resolvePaths: (root, vaultBase) => ({ root: desktopRealPath(root), vaultBase: vaultBase === null ? null : desktopRealPath(vaultBase) }),
       // Der Pseudonymizer dieses Vaults (des Ziels); der Schalter steht in den Einstellungen.
       protector: createProtector(this.app, this.plugin.manifest.id),
+      // Neue Befehle schreibt jeder Weg (Lauf von Hand, beim Start, CLI, Prüfen, Freigeben) nur mit Freigabe für genau diese Quelle.
+      commands: { approved: (path, sourceHash) => this.settings.copyCommands || this.device.approved(path, sourceHash) },
     };
     this.runner = this.makeRunner(this.deps);
 
@@ -156,9 +159,19 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
       progress: this.progress,
       waiting: pending !== null,
       reasons: pending?.reasons ?? [],
-      held: this.runner.held().filter((h) => !this.reviewed.has(h.path)),
+      held: this.heldNow(),
+      patterns: this.settings.patterns,
       invalidPatterns: parsePatterns(this.settings.patterns.join("\n")).invalid,
+      pseudonymizerWaits: pseudonymizerWaits(this.app),
     }, { time: (ms) => new Date(ms).toLocaleString(getLang()) });
+  }
+
+  /** Die zurückgehaltenen Dateien des letzten Laufs, mit dem, was „Prüfen“ und „Freigeben“ seither erledigt haben. */
+  private heldNow(): HeldFile[] {
+    return this.runner.held().flatMap((h) => {
+      const now = this.settled.get(h.path);
+      return now === undefined ? [h] : now === null ? [] : [now];
+    });
   }
 
   /* ── Auskunft (Ansicht und CLI) ─────────────────────────── */
@@ -252,23 +265,58 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   /** „Prüfen“: genau diese Datei geht mit Prüffenster an den Pseudonymizer und wird nach der Entscheidung geschrieben. Sonst wird nichts geschrieben, angelegt oder gelöscht,
    *  und nur dieser Durchgang darf ein Fenster öffnen. */
   async reviewHeld(path: string): Promise<void> {
-    if (this.unloaded) return;
-    if (!Platform.isDesktopApp) {
-      new Notice(t("notice.desktopOnly"));
-      return;
-    }
-    if (this.running || this.confirming) {
-      new Notice(t("notice.alreadyRunning"));
-      return;
-    }
+    if (!this.mayWriteHeld()) return;
     if (!createProtector(this.app, this.plugin.manifest.id).ready()) {
       new Notice(t("notice.pseudonymizerNotReady"));
       return;
     }
-    if (this.runner.pending() !== null) {
-      new Notice(t("notice.waiting"));
+    if (this.hasPendingPlan()) return;
+    await this.writing((signal) => this.writeReviewed(path, signal));
+  }
+
+  approve(paths: readonly string[]): void {
+    void this.approveHeld(paths);
+  }
+
+  /** „Freigeben“: merkt für jede dieser wartenden Dateien die Freigabe ihres Inhalts auf dem Gerät und schreibt genau diese Dateien. */
+  async approveHeld(paths: readonly string[]): Promise<void> {
+    if (!this.mayWriteHeld() || this.hasPendingPlan()) return;
+    const asked = new Set(paths);
+    const entries = this.heldNow().flatMap((h): [string, string][] => (h.why === "commands" && h.hash !== undefined && asked.has(h.path) ? [[h.path, h.hash]] : []));
+    if (entries.length === 0) {
+      new Notice(t("notice.approveGone"));
       return;
     }
+    try {
+      this.device.approve(entries);
+    } catch {
+      new Notice(t("notice.failed"));
+      return;
+    }
+    await this.writing((signal) => this.writeApproved(entries.map(([path]) => path), signal));
+  }
+
+  private mayWriteHeld(): boolean {
+    if (this.unloaded) return false;
+    if (!Platform.isDesktopApp) {
+      new Notice(t("notice.desktopOnly"));
+      return false;
+    }
+    if (this.running || this.confirming) {
+      new Notice(t("notice.alreadyRunning"));
+      return false;
+    }
+    return true;
+  }
+
+  private hasPendingPlan(): boolean {
+    if (this.runner.pending() === null) return false;
+    new Notice(t("notice.waiting"));
+    return true;
+  }
+
+  /** Rahmen der beiden Schreibwege neben dem Lauf: belegt wie ein Lauf, mit Abbruch. */
+  private async writing(work: (signal: AbortSignal) => Promise<void>): Promise<void> {
     const controller = new AbortController();
     this.abort = controller;
     this.runSource = createFolderReadPort(this.root);
@@ -276,7 +324,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     this.progress = null;
     this.notify();
     try {
-      await this.writeReviewed(path, controller.signal);
+      await work(controller.signal);
     } catch {
       if (!this.unloaded) new Notice(t(controller.signal.aborted ? "notice.cancelled" : "notice.failed"));
     } finally {
@@ -287,21 +335,75 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     }
   }
 
-  /** Plant wie ein Lauf (nur lesend) und führt aus dem Plan allein den Eintrag von `path` aus. */
   private async writeReviewed(path: string, signal: AbortSignal): Promise<void> {
+    let wanted = true;
+    const protector = createProtector(this.app, this.plugin.manifest.id, {
+      takeReview: (p) => {
+        if (!wanted || p !== path) return false;
+        wanted = false;
+        return true;
+      },
+    });
+    const done = this.settings.pseudonymize === "off" ? "stale" : await this.writeOnly([path], ["new", "changed", "vault-modified"], protector, signal);
+    if (done === "stale") new Notice(t("notice.reviewStale"));
+    if (done === "stale" || done === null) return;
+    if (done === "unreadable" || !done.found.includes(path)) {
+      new Notice(t("notice.reviewGone"));
+      return;
+    }
+    if (this.unloaded) return;
+    const held = done.result.held.find((h) => h.path === path);
+    if (done.written.includes(path)) {
+      this.settled.set(path, null);
+      new Notice(t("notice.done", 1, 0));
+    } else if (held !== undefined) {
+      this.settled.set(path, held);
+      new Notice(held.why === "commands" ? tn("notice.commands", 1) : tn("notice.held", 1));
+    } else new Notice(t("notice.failed"));
+  }
+
+  private async writeApproved(paths: readonly string[], signal: AbortSignal): Promise<void> {
+    const done = await this.writeOnly(paths, ["new", "changed"], createProtector(this.app, this.plugin.manifest.id), signal);
+    if (this.unloaded || done === null) return;
+    if (done === "stale") {
+      // Die Freigabe ist gemerkt; geschrieben wird mit dem nächsten Lauf, der nachfragt.
+      for (const path of paths) this.settled.set(path, null);
+      new Notice(t("notice.approveStale"));
+      return;
+    }
+    if (done === "unreadable") {
+      new Notice(t("notice.blocked.unreachable"));
+      return;
+    }
+    for (const path of paths) {
+      const held = done.result.held.find((h) => h.path === path);
+      if (held !== undefined) this.settled.set(path, held);
+      else if (!done.found.includes(path) || done.written.includes(path)) this.settled.set(path, null);
+    }
+    const again = done.result.held.filter((h) => h.why === "commands").length;
+    const other = done.result.held.length - again;
+    if (done.written.length > 0) new Notice(t("notice.done", done.written.length, 0));
+    if (again > 0) new Notice(tn("notice.commands", again));
+    if (other > 0) new Notice(tn("notice.held", other));
+    if (done.later > 0) new Notice(tn("notice.approveLater", done.later));
+    if (done.result.errors.length > 0) new Notice(t("notice.partial"));
+    else if (done.found.length === 0 && done.later === 0) new Notice(t("notice.approveGone"));
+  }
+
+  /** Plant wie ein Lauf (nur lesend) und führt aus dem Plan allein die Einträge unter `paths` in den Klassen `classes` aus. „Prüfen“ schreibt auch über eine im Vault
+   *  veränderte Fassung, „Freigeben“ nicht: was so liegen bleibt (auch ein Konflikt), zählt in `later`, darüber entscheidet der nächste Plan.
+   *  `null`: nichts zu tun (Quelle ist der Vault); `"stale"`: Wurzel oder Einstellungen geändert; `"unreadable"`: Quelle nicht lesbar. */
+  private async writeOnly(paths: readonly string[], classes: readonly PlanClass[], protector: Protector, signal: AbortSignal): Promise<null | "stale" | "unreadable" | { found: string[]; written: string[]; later: number; result: MirrorApplyResult<PseudonymizeBatchStopReason, HeldPlace> }> {
     const deps = this.deps;
     const settings = this.settings;
     const state = await deps.state.load();
     const check = validateMirrorRoot(state.root);
     // Geänderte Wurzel oder Einstellungen: erst ein Lauf, der nachfragt; die Liste der Wartenden stammt aus dem alten Stand.
-    if (!check.ok || settings.pseudonymize === "off" || state.fingerprint !== mirrorFingerprint(settings, check.root)) {
-      new Notice(t("notice.reviewStale"));
-      return;
-    }
+    if (!check.ok || state.fingerprint !== mirrorFingerprint(settings, check.root)) return "stale";
     const rawBase = deps.vaultBasePath?.() ?? null;
     const resolved = deps.resolvePaths?.(check.root, rawBase) ?? { root: check.root, vaultBase: rawBase };
     const where = locatePath(resolved.root, resolved.vaultBase);
-    if (where.kind === "same") return;
+    if (where.kind === "same") return null;
     const step = async (): Promise<void> => {
       await this.macrotask.pause();
       if (signal.aborted) throw new Error(ABORTED_ERROR);
@@ -309,38 +411,27 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
     const pacer = createCooperativeYield({ yieldToUi: step });
     const scan = await scanMirrorSource(deps.source, settings, async () => { await pacer.tick(); }, { skipPaths: where.kind === "below" ? [where.rel] : [] });
     const manifest = state.manifest ?? {};
+    const mode = settings.pseudonymize;
     const plan = await buildMirrorPlan({
       scan, manifest, vault: deps.vault, readSource: deps.readSource,
-      privacy: { mode: settings.pseudonymize, ready: true }, step: async () => { await pacer.tick(); },
+      privacy: { mode, ready: mode !== "off" && protector.ready() }, step: async () => { await pacer.tick(); },
     });
-    const item = plan.items.find((i) => i.path === path && i.src !== undefined && (i.cls === "new" || i.cls === "changed" || i.cls === "vault-modified"));
-    if (item === undefined || plan.sourceState !== "ok") {
-      new Notice(t("notice.reviewGone"));
-      return;
-    }
-    let wanted = true;
+    if (plan.sourceState !== "ok") return "unreadable";
+    const asked = new Set(paths);
+    const items = plan.items.filter((i) => asked.has(i.path) && i.src !== undefined && classes.includes(i.cls));
+    const later = plan.items.filter((i) => asked.has(i.path) && !classes.includes(i.cls) && (i.cls === "vault-modified" || i.cls === "conflict")).length;
     const result = await applyMirrorPlan(
-      { ...plan, items: [item], forget: [], skipped: { symlinks: 0, tooBig: 0, otherType: 0 }, ...(plan.privacy ? { privacy: { ...plan.privacy, unverifiable: 0, leftover: 0, plainOther: 0 } } : {}) },
+      { ...plan, items, forget: [], skipped: { symlinks: 0, tooBig: 0, otherType: 0 }, ...(plan.privacy ? { privacy: { ...plan.privacy, unverifiable: 0, leftover: 0, plainOther: 0 } } : {}) },
       manifest,
       {
         vault: deps.vault, readSource: deps.readSource, yieldToUi: deps.yieldToUi, signal, onProgress: () => {},
         saveManifest: (m) => deps.state.save({ manifest: m }),
-        protector: createProtector(this.app, this.plugin.manifest.id, {
-          takeReview: (p) => {
-            if (!wanted || p !== path) return false;
-            wanted = false;
-            return true;
-          },
-        }),
+        protector,
       },
-      { overwrite: new Set(), saveEvery: 1 },
+      { overwrite: new Set(), saveEvery: 1, commands: deps.commands },
     );
-    if (this.unloaded) return;
-    if (result.counts.created + result.counts.updated > 0) {
-      this.reviewed.add(path);
-      new Notice(t("notice.done", 1, 0));
-    } else if (result.held.length > 0) new Notice(tn("notice.held", 1));
-    else new Notice(t("notice.failed"));
+    const found = items.map((i) => i.path);
+    return { found, written: found.filter((p) => result.manifest[p] !== manifest[p]), later, result };
   }
 
   cancel(): void {
@@ -463,7 +554,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
           new Notice(t("notice.cancelled"));
           return;
         }
-        this.reviewed.clear();
+        this.settled.clear();
         this.last = outcome.info;
         const c = outcome.info.counts;
         const stale = c.stale ? ` ${tn("notice.stale", c.stale)}` : "";
@@ -474,6 +565,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
           const held = (c.waiting ?? 0) + (c.unverifiable ?? 0);
           if (held > 0) new Notice(tn("notice.held", held));
         }
+        if (manual && c.commands) new Notice(tn("notice.commands", c.commands));
         return;
       }
     }
@@ -483,6 +575,7 @@ export class DocsMirrorController implements DocsMirrorHost, SettingsHost {
   private stoppedText(why: string): string {
     const reasons = resolvePseudonymizerCallStrings({ lang: getLang() === "de" ? "de" : "en" }).unavailable;
     const reason = why === "absent" || why === "not-set-up" || why === "locked" ? ` ${reasons[why]}` : "";
+    if (why === "not-ready" && pseudonymizerWaits(this.app)) return `${t("notice.pseudonymizerStopped")} ${t("notice.pseudonymizerWaits")}`;
     return `${t("notice.pseudonymizerStopped")}${reason}`;
   }
 

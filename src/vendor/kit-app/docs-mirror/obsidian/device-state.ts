@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/device-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/docs-mirror/obsidian/device-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { DeviceState, Manifest, RunInfo } from "../core/types";
 import { parseMirrorManifest } from "../../../kit/mirror-manifest";
 import { parseMirrorRunInfo } from "../../../kit/mirror-run";
@@ -18,7 +18,7 @@ export interface DeviceStateOptions {
  *  Lesen fängt Würfe (Kit). `save` wirft bewusst bei einem Schreibfehler (Speicher voll) oder einem Wert, den Obsidian nicht behielt: der Runner meldet ihn
  *  als Fehler (`trySave`); das ist der benannte Unterschied als Ergebniswert (`if (!r.ok) throw`), kein zweiter Baustein. Ein leerer Text wird als „nichts“
  *  gespeichert, denn Obsidian verwirft `""` ohnehin. */
-export function createDeviceState(app: App, pluginId: string, opts: DeviceStateOptions = {}): DeviceState & { setRoot(root: string): void; manifestSize(): number; forgetChecks(): void } {
+export function createDeviceState(app: App, pluginId: string, opts: DeviceStateOptions = {}): DeviceState & { setRoot(root: string): void; manifestSize(): number; forgetChecks(): void; approved(path: string, sourceHash: string): boolean; approve(entries: readonly (readonly [string, string])[]): void } {
   const store = createDeviceStore(app, pluginId, { separator: ":" });
   const text = (v: string | null): string | null => (v === "" ? null : v);
   const root = store.value<string>("root", { fallback: "", parse: (v) => (typeof v === "string" ? v : undefined), store: text });
@@ -26,6 +26,9 @@ export function createDeviceState(app: App, pluginId: string, opts: DeviceStateO
     typeof v === "object" && v !== null && !Array.isArray(v) ? parseMirrorManifest(v).manifest : undefined));
   const fingerprint = store.value<string | null>("fingerprint", { fallback: null, parse: (v) => (typeof v === "string" ? v : undefined), store: text });
   const last = store.value("last", deviceJson<RunInfo | null>(null, (v) => parseMirrorRunInfo(v) ?? undefined));
+  // Freigaben neuer Befehle: je Zielpfad der SHA-256 der Quelldatei, für die sie gilt; ein anderer Inhalt braucht eine neue.
+  const approvals = store.value("approvals", deviceJson<Record<string, string>>({}, (v) =>
+    typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((h) => typeof h === "string") ? (v as Record<string, string>) : undefined));
   const must = (r: DeviceWriteResult): void => { if (!r.ok) throw new Error(r.message); };
 
   return {
@@ -34,6 +37,13 @@ export function createDeviceState(app: App, pluginId: string, opts: DeviceStateO
     },
     manifestSize() {
       return Object.keys(manifest.get() ?? {}).length;
+    },
+    approved(path, sourceHash) {
+      const all = approvals.get();
+      return Object.hasOwn(all, path) && all[path] === sourceHash;
+    },
+    approve(entries) {
+      must(approvals.set({ ...approvals.get(), ...Object.fromEntries(entries) }));
     },
     forgetChecks() {
       // Ohne Prüfvermerk prüft der nächste Lauf jede Datei erneut: die Tabelle des Pseudonymizers kennt inzwischen mehr Namen.

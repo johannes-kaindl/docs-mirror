@@ -1,4 +1,4 @@
-// vendored from code-kit@0.145.0, src/ts/pure/mirror-scan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.152.0, src/ts/pure/mirror-scan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror of a folder tree, part 1: scan the source through a port. Depth first, patterns decide which folders count, collisions of the target
  *  paths are reported instead of resolved. Pure: the port does the I/O. Family: `mirror-manifest`, `mirror-plan`, `mirror-apply`, `mirror-run`, `mirror-vault`.
  *  Origin: obsidian-kit `apps/docs-mirror/core/scan.ts` (Welle 48); collision grouping is linear now (it copied the group per member). */
@@ -64,7 +64,7 @@ export interface MirrorScanResult {
 }
 
 const nfc = (s: string): string => s.normalize("NFC");
-/* Faltungsschlüssel für Kollisionen ist `foldCase` aus code-kit (NFC, dann klein, groß, klein). NFC im Schlüssel ist bewusst
+/* Faltungsschlüssel für Kollisionen ist `foldCase` aus code-kit (NFD, klein, groß, klein, NFC). Die Normalform im Schlüssel ist bewusst
  * redundant zu `walk` (Defense in Depth): die Kollisionslogik soll auch dann halten, wenn ein Aufrufer Rohpfade übergibt.
  * Zu viel falten kostet nur mehr `case-collision`-Konflikte (ss/ß/ẞ und fi/ﬁ fallen bewusst zusammen), nie eine Löschung:
  * gelöscht wird nur bei exakt gleichem NFC-Namen. Bis 0.1.x stand die Faltung als eigene Kopie hier; der Gegenleser

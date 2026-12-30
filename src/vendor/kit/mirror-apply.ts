@@ -1,4 +1,4 @@
-// vendored from code-kit@0.145.0, src/ts/pure/mirror-apply.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.152.0, src/ts/pure/mirror-apply.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** One-way mirror, apply a plan: all deletions first, then all writes; per file a temporary file, checked against the bytes read, then swapped in.
  *  The failure mode is "file missing", never "file half". Deletes only what the manifest holds. An optional privacy transform (`MirrorProtector`)
  *  can change or hold back markdown files. Pure: every effect goes through `MirrorApplyIo`. Origin: obsidian-kit
@@ -9,6 +9,7 @@ import { errorMessage } from "./error-message";
 import type { MirrorCheckLevel, MirrorManifest, MirrorManifestEntry } from "./mirror-manifest";
 import type { MirrorPlan, MirrorPlanItem, MirrorVaultPort } from "./mirror-plan";
 import type { MirrorPrivacyMode } from "./mirror-scan";
+import { quietNewMarks } from "./quiet-text";
 import { ancestorsOf, splitFileName } from "./rel-path";
 import { sha256Hex } from "./sha256";
 
@@ -32,10 +33,12 @@ export interface MirrorRunCounts {
   stale?: number;
   /** In „Wenn verfügbar“ ungeprüft geschrieben. */
   plain?: number;
+  /** Nur mit `MirrorApplyOptions.commands`: nicht geschrieben, wartet auf die Freigabe neuer Befehle. */
+  commands?: number;
 }
 
-/** Warum eine Datei nicht geschrieben wurde. `waiting`: der Pseudonymizer will erst prüfen lassen. `unverifiable`: nicht vollständig prüfbar. `unavailable`: er fehlt, ist gesperrt oder nicht bereit. */
-export type MirrorHoldReason = "waiting" | "unverifiable" | "unavailable";
+/** Warum eine Datei nicht geschrieben wurde. `waiting`: der Pseudonymizer will erst prüfen lassen. `unverifiable`: nicht vollständig prüfbar. `unavailable`: er fehlt, ist gesperrt oder nicht bereit. `commands`: der Text bringt eine Befehlsform neu mit, die niemand freigegeben hat. */
+export type MirrorHoldReason = "waiting" | "unverifiable" | "unavailable" | "commands";
 
 
 export type MirrorProtected<Stop extends string = string, Place = unknown> =
@@ -75,6 +78,8 @@ export interface MirrorHeldFile<Stop extends string = string, Place = unknown> {
   stop?: Stop | "aborted" | "not-ready";
   /** „Verlangt“: im Vault liegt aus einem früheren Lauf noch eine ungeprüfte Fassung dieser Datei, und sie bleibt. */
   stale?: true;
+  /** Bei `commands`: SHA-256 der Quelldatei, für die die Freigabe gilt. */
+  hash?: string;
 }
 
 export interface MirrorApplyOptions {
@@ -85,6 +90,9 @@ export interface MirrorApplyOptions {
   /** Schrittweite des kooperativen Zeittors (Standard 250 ms); `0` = jede Runde. */
   yieldEveryMs?: number;
   clock?: NowPort;
+  /** Befehlsformen (`<% … %>`, wie `pure/quiet-text` sie erkennt): Eine Markdown-Datei, deren zu schreibender Text eine neu gegenüber der Vault-Datei mitbringt, wird nur mit
+   *  Freigabe geschrieben, sonst zurückgehalten (`commands`). Die Freigabe gilt für `path` mit genau dieser Quelle. Ohne die Option wird nichts zurückgehalten. */
+  commands?: { approved(path: string, sourceHash: string): boolean };
 }
 
 export interface MirrorApplyResult<Stop extends string = string, Place = unknown> {
@@ -92,7 +100,7 @@ export interface MirrorApplyResult<Stop extends string = string, Place = unknown
   counts: MirrorRunCounts;
   aborted: boolean;
   errors: { path: string; message: string }[];
-  /** Vom Pseudonymizer zurückgehaltene Dateien (nicht geschrieben; der nächste Lauf versucht sie neu). */
+  /** Zurückgehaltene Dateien, vom Pseudonymizer oder wegen neuer Befehle (nicht geschrieben; der nächste Lauf versucht sie neu). */
   held: MirrorHeldFile<Stop, Place>[];
   /** Gesetzt, wenn der Pseudonymizer für alle weiteren Dateien ausfiel. */
   stopped?: Stop | "aborted" | "not-ready";
@@ -119,7 +127,7 @@ export async function applyMirrorPlan<Stop extends string = string, Place = unkn
   const held: MirrorHeldFile<Stop, Place>[] = [];
   let stopped: Stop | "aborted" | "not-ready" | undefined;
   let userAbort = false;
-  const hold = (it: MirrorPlanItem, why: MirrorHoldReason, detail: Pick<MirrorHeldFile<Stop, Place>, "places" | "stop"> = {}): void => {
+  const hold = (it: MirrorPlanItem, why: MirrorHoldReason, detail: Pick<MirrorHeldFile<Stop, Place>, "places" | "stop" | "hash"> = {}): void => {
     const stale = privacy?.mode === "required" && it.vaultPath !== undefined && it.entry?.checked !== "full" && (it.cls === "changed" || it.cls === "vault-modified");
     held.push({ path: it.path, why, ...detail, ...(stale ? { stale } : {}) });
     counts[why] = (counts[why] ?? 0) + 1;
@@ -214,6 +222,17 @@ export async function applyMirrorPlan<Stop extends string = string, Place = unkn
     }
   }
 
+  /** Would `bytes` bring a command into the note that the vault file of `it` does not hold? A file that cannot be read holds none. */
+  async function bringsCommands(it: MirrorPlanItem, bytes: Uint8Array): Promise<boolean> {
+    const decoder = new TextDecoder();
+    const text = decoder.decode(bytes);
+    if (quietNewMarks(text, "") === text) return false;
+    if (it.vaultPath === undefined) return true;
+    let before: string;
+    try { before = decoder.decode(await io.vault.read(it.vaultPath)); } catch { return true; }
+    return quietNewMarks(text, before) !== text;
+  }
+
   async function writeOne(it: MirrorPlanItem): Promise<void> {
     const src = it.src;
     if (!src) return;
@@ -256,6 +275,10 @@ export async function applyMirrorPlan<Stop extends string = string, Place = unkn
       checked = p.checked;
       // Neu prüfen ohne Prüfung (Pseudonymizer mitten im Lauf gesperrt): die vorhandene Datei kann schon pseudonymisiert sein, Klartext käme darüber.
       if (checked === null && it.reason === "recheck") { hold(it, "unavailable"); return; }
+    }
+    if (opts.commands && markdown && (await bringsCommands(it, out)) && !opts.commands.approved(it.path, hash)) {
+      hold(it, "commands", { hash });
+      return;
     }
     if (privacy && checked === null) counts.plain = (counts.plain ?? 0) + 1;
     const vaultHash = out === bytes ? hash : sha256Hex(out);

@@ -1,9 +1,11 @@
-// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/docs-mirror/core/view-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ConfirmReason, HeldFile, HeldPlace, HoldReason, Plan, PlanClass, PlanItem, RunInfo, RunStatus } from "./types";
 import { MIRROR_PRIVACY_COUNT_KEYS } from "../../../kit/mirror-run";
 import type { MirrorRunCounts } from "../../../kit/mirror-apply";
 import { formatBytes } from "../../../kit/format-bytes";
 import { getLang } from "../../../kit/i18n";
+import { matchIgnore, parsePatterns, type IgnoreRule } from "../../../kit/ignore";
+import { ancestorsOf } from "../../../kit/rel-path";
 import { t, tn, type StringKey } from "../strings";
 
 /** Mehr Pfade zeigt eine Gruppe nie: eine Gruppe mit tausenden Pfaden friert die Ansicht sonst ein. */
@@ -12,7 +14,17 @@ export const MAX_PATHS_PER_GROUP = 200;
 const MAX_NAMED_PATTERNS = 5;
 
 /** Teilmenge der `StatusPhase` aus `obsidian/status-indicator`; ein Lauf kennt keinen leeren Ausgangszustand ohne Symbol. */
-export interface HeldGroup { id: HoldReason; label: string; paths: string[]; more: string | null; notes?: Record<string, string> }
+export interface HeldGroup {
+  id: HoldReason;
+  label: string;
+  paths: string[];
+  more: string | null;
+  notes?: Record<string, string>;
+  /** Nur bei `commands` (eine Gruppe je Quellordner): der Ordner, warum die Dateien warten, und alle seine Pfade, auch die gekappten. */
+  folder?: string;
+  hint?: string;
+  all?: string[];
+}
 
 export type ViewStatusPhase = "checking" | "ok" | "error" | "warning";
 export type PrimaryAction = "sync" | "execute" | "cancel" | "settings";
@@ -81,8 +93,12 @@ export interface ViewModelInput {
   waiting: boolean;
   reasons?: ConfirmReason[];
   held?: readonly HeldFile[];
+  /** Ordnermuster der Einstellungen: sie bestimmen, zu welchem Quellordner eine wartende Datei gehört. */
+  patterns?: readonly string[];
   /** Zeilen der Ordnermuster, die sich nicht lesen lassen (dieselbe Prüfung wie im Scan). */
   invalidPatterns?: readonly string[];
+  /** Der Pseudonymizer ist eingeschaltet, kann aber seine Einstellungen nicht lesen (`pluginWaits`). */
+  pseudonymizerWaits?: boolean;
 }
 
 const STATUS_LOOK: Record<RunStatus, { phase: ViewStatusPhase; key: StringKey }> = {
@@ -140,6 +156,7 @@ function placesNote(h: HeldFile): string | null {
 
 function heldNote(h: HeldFile): string {
   if (h.why === "waiting") return t("plan.reason.waiting-review");
+  if (h.why === "commands") return t("plan.reason.commands");
   if (h.why === "unavailable") return t(`plan.reason.${unavailableKind(h)}`);
   return placesNote(h) ?? t("plan.reason.not-checkable");
 }
@@ -177,17 +194,43 @@ function groupOf(cls: PlanClass, items: PlanItem[], held: ReadonlyMap<string, He
   };
 }
 
-/** Was das Pseudonymisieren an diesem Plan ändert, als Sätze (Vorschau und Bestätigung nennen dieselben). */
-export function privacyNotes(plan: Plan): string[] {
+/** Was das Pseudonymisieren an diesem Plan ändert, als Sätze (Vorschau und Bestätigung nennen dieselben). `waits`: das Plugin läuft, kann aber seine Einstellungen nicht lesen; dann schreibt auch „Wenn verfügbar“ keinen Klartext. */
+export function privacyNotes(plan: Plan, waits = false): string[] {
   const p = plan.privacy;
   if (p === undefined) return [];
   const notes: string[] = [];
-  if (!p.ready) notes.push(t(`plan.notReady.${p.mode}`));
+  if (!p.ready) notes.push(t(waits ? "plan.pseudonymizerWaits" : `plan.notReady.${p.mode}`));
   if (p.mode === "required") notes.push(t("plan.requiredScope"));
   if (p.unverifiable > 0) notes.push(tn("plan.unverifiable", p.unverifiable));
   if (p.leftover > 0) notes.push(tn("plan.leftover", p.leftover));
   if (p.plainOther > 0) notes.push(tn("plan.plainOther", p.plainOther));
   return notes;
+}
+
+/** Der Quellordner einer Datei: der oberste Ordner ihres Pfads, den ein Muster trifft (wie im Scan); ohne Treffer (Muster inzwischen geändert) ihr eigener Ordner. */
+function sourceFolderOf(path: string, rules: readonly IgnoreRule[]): string {
+  const dirs = ancestorsOf(path);
+  return dirs.find((d) => matchIgnore(rules, d) !== null) ?? dirs[dirs.length - 1] ?? "";
+}
+
+/** Dateien mit neuen Befehlen, je Quellordner eine Gruppe: freigegeben wird je Datei oder je Ordner. */
+function commandGroups(held: readonly HeldFile[], patterns: readonly string[]): HeldGroup[] {
+  const rules = parsePatterns(patterns.join("\n")).rules;
+  const folders = new Map<string, string[]>();
+  for (const h of held) {
+    if (h.why !== "commands") continue;
+    const folder = sourceFolderOf(h.path, rules);
+    const paths = folders.get(folder);
+    if (paths) paths.push(h.path);
+    else folders.set(folder, [h.path]);
+  }
+  return [...folders].sort(([a], [b]) => (a < b ? -1 : 1)).map(([folder, all]) => {
+    const rest = all.length - MAX_PATHS_PER_GROUP;
+    return {
+      id: "commands", folder, all, hint: t("held.commandsHint"), label: tn("held.commands", all.length, folder),
+      paths: all.slice(0, MAX_PATHS_PER_GROUP), more: rest > 0 ? t("plan.more", rest) : null,
+    };
+  });
 }
 
 function heldGroups(held: readonly HeldFile[]): HeldGroup[] {
@@ -211,7 +254,7 @@ function staleNotes(held: readonly HeldFile[]): string[] {
   return n > 0 ? [tn("held.stale", n)] : [];
 }
 
-function planParts(plan: Plan, held: ReadonlyMap<string, HeldFile>): { groups: ViewGroup[]; notes: string[] } {
+function planParts(plan: Plan, held: ReadonlyMap<string, HeldFile>, waits: boolean): { groups: ViewGroup[]; notes: string[] } {
   const groups: ViewGroup[] = [];
   for (const cls of GROUP_ORDER) {
     const items = plan.items.filter((i) => i.cls === cls);
@@ -219,7 +262,7 @@ function planParts(plan: Plan, held: ReadonlyMap<string, HeldFile>): { groups: V
   }
   const notes: string[] = [];
   if (plan.unchecked > 0) notes.push(tn("plan.unchecked", plan.unchecked));
-  notes.push(...privacyNotes(plan));
+  notes.push(...privacyNotes(plan, waits));
   const sep = getLang() === "de" ? "," : ".";
   notes.push(t("plan.mirrorSize", formatBytes(plan.mirrorBytes, { decimalSeparator: sep })));
   return { groups, notes };
@@ -246,7 +289,7 @@ export function buildViewModel(input: ViewModelInput, fmt: { time(ms: number): s
   // „Aktuell“ allein verschwiege die ungeprüften Altfassungen.
   const stale = input.status === "current" ? (last?.counts.stale ?? 0) : 0;
   const statusText = stale > 0 ? tn("status.stale", stale) : t(look.key);
-  const parts = input.plan === null ? { groups: [], notes: [] } : planParts(input.plan, new Map((input.held ?? []).map((h) => [h.path, h])));
+  const parts = input.plan === null ? { groups: [], notes: [] } : planParts(input.plan, new Map((input.held ?? []).map((h) => [h.path, h])), input.pseudonymizerWaits ?? false);
   const act = primaryOf(input.status, input.waiting);
   const progress = input.status === "running" ? input.progress : null;
   return {
@@ -261,7 +304,7 @@ export function buildViewModel(input: ViewModelInput, fmt: { time(ms: number): s
     patternNote: patternNote(input.invalidPatterns ?? []),
     // Die Zähler des Pseudonymisierens erscheinen nur, wenn sie etwas zählen: wer es nicht nutzt, sieht die Karte wie bisher.
     counterRows: last === null ? [] : [...COUNTER_KEYS, ...MIRROR_PRIVACY_COUNT_KEYS.filter((k) => (last.counts[k] ?? 0) > 0)].map((key) => ({ key, label: t(`count.${key}`), value: last.counts[key] ?? 0 })),
-    held: input.plan === null && input.status !== "running" ? heldGroups(input.held ?? []) : [],
+    held: input.plan === null && input.status !== "running" ? [...commandGroups(input.held ?? [], input.patterns ?? []), ...heldGroups(input.held ?? [])] : [],
     heldNotes: input.plan === null && input.status !== "running" ? staleNotes(input.held ?? []) : [],
     hasPlan: input.plan !== null,
     groups: parts.groups,

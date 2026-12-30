@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/docs-mirror/obsidian/protect.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.173.0, src/apps/docs-mirror/obsidian/protect.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Pseudonymisierung einer Markdown-Datei auf dem Weg in den Vault: Kit-Stapel (`pseudonymizeBatch`, mit Fenster nur, wenn der Nutzer in der Seitenleiste „Prüfen“ wählt) gegen das Plugin `pseudonymizer` IM ZIEL-VAULT, mit dessen Tabelle.
  *
  *  Gesendet werden der Zielpfad (je Segment ein Teil der Art `filename`), die Text-Eigenschaften und der Text (`splitNote` der App `pseudonymizer`: derselbe Weg wie „Diese Notiz pseudonymisieren“;
@@ -14,8 +14,9 @@ import { pseudonymizeBatch, pseudonymizePort } from "../../../kit-obsidian/pseud
 import type { PseudonymizeMode, PseudonymizeOutcome } from "../../../kit-obsidian/pseudonymizer-call";
 import type { PseudonymizeBatchStopReason } from "../../../kit-obsidian/pseudonymizer-batch";
 import { readPseudonymizerApi } from "../../../kit-obsidian/capability-apis";
+import { pluginWaits } from "../../../kit-obsidian/plugin-api";
 import { strictText } from "../../../kit-obsidian/file-snapshot";
-import type { TransformPart } from "../../../kit/pseudonymizer-source";
+import { PSEUDONYMIZER_PLUGIN_ID, type TransformPart } from "../../../kit/pseudonymizer-source";
 import { sha256HexUtf8 } from "../../../kit/sha256";
 import { getLang } from "../../../kit/i18n";
 
@@ -26,6 +27,9 @@ const CHECK_PART = "check";
 
 const unchanged = (outcome: PseudonymizeOutcome, part: TransformPart): boolean =>
   outcome.kind === "pseudonymized" && outcome.result.parts.find((p) => p.id === part.id)?.value === part.value;
+
+/** Der Pseudonymizer ist eingeschaltet, kann aber seine Einstellungen nicht lesen. Seine Schnittstelle meldet dann „bereit“ und lehnt jede Anfrage ab, damit niemand auf Klartext ausweicht. */
+export const pseudonymizerWaits = (app: App): boolean => pluginWaits(app, PSEUDONYMIZER_PLUGIN_ID);
 
 export interface ProtectorOptions {
   /** Nur für Tests; Vorgabe Obsidians `parseYaml`. */
@@ -41,7 +45,7 @@ export function createProtector(app: App, caller: string, options: ProtectorOpti
     mode: Exclude<PseudonymizeMode, "off">, path: string, parts: TransformPart[], signal: AbortSignal, interactive = false,
   ): Promise<{ stop: PseudonymizeBatchStopReason } | { outcome: PseudonymizeOutcome | undefined }> => {
     // Der Schlüssel landet in der Tabelle, sobald jemand „hier lassen“ sagt: deshalb ein Hash, nie der Pfad.
-    const req = { caller, documentKey: `docs-mirror:${sha256HexUtf8(path)}`, interactive, parts };
+    const req = { caller, documentKey: `docs-mirror:${sha256HexUtf8(path)}`, interactive, acceptSpaced: true, parts };
     let outcome: PseudonymizeOutcome | undefined;
     const run = await pseudonymizeBatch([{ key: "file", req }], {
       port: pseudonymizePort(app, mode, { strings: { lang: getLang() === "de" ? "de" : "en" } }),
@@ -62,7 +66,7 @@ export function createProtector(app: App, caller: string, options: ProtectorOpti
   return {
     ready() {
       try {
-        return readPseudonymizerApi(app)?.status().state === "ready";
+        return !pseudonymizerWaits(app) && readPseudonymizerApi(app)?.status().state === "ready";
       } catch {
         return false;
       }
