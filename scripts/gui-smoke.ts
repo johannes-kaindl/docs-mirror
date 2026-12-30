@@ -576,7 +576,17 @@ async function punkteNeu(cdp: Cdp, port: number, basePath: string, configDir: st
 
   console.log("\nEinstellungsdatei · beschädigt, leer, fehlend, {}");
   await frisch();
-  await pruefeEinstellungsdatei(cdp, { klicke: (a) => klicke(cdp, a), mitAufraeumen }, bilanz, {
+  // Nach dem Neubeginn startet die App wie eine Neuinstallation und schreibt data.json erst bei der ersten Änderung (ihre Vorgaben tun nichts von selbst).
+  // Damit die Datei zeigt, womit das Plugin läuft, speichert der Treiber nach dem Klick die laufenden Werte. Wartet das Plugin noch, hat es keinen Controller und nichts wird geschrieben.
+  const klickeUndSpeichere = async (ausdruck: string): Promise<{ ok: boolean; hinweis: string }> => {
+    const r = await klicke(cdp, ausdruck);
+    if (r.ok) {
+      await pollUntil<boolean>(cdp, `return ${P}?.settings ? true : null;`, 8000, 250).catch(() => null);
+      await cdp.evaluate(`const p = app.plugins.plugins[${q(PLUGIN_ID)}]; if (p?.controller?.settings) await p.saveData(p.controller.settings); return true;`);
+    }
+    return r;
+  };
+  await pruefeEinstellungsdatei(cdp, { klicke: klickeUndSpeichere, mitAufraeumen }, bilanz, {
     pluginId: PLUGIN_ID,
     gut: { deleteThresholdFiles: 7, pseudonymize: "required" },
     nachNeubeginn: { deleteThresholdFiles: 20, pseudonymize: "off" },
