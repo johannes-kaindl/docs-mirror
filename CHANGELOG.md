@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-30
+
 ### Security
 
 - **New commands wait for your approval.** A Markdown file that brings a command of the form `<% … %>` which the copy in the vault does not hold yet is not written until you approve it, because a plugin such as Templater in the vault can run it. This applies to every sync (button, start of the vault, command line) and to **Review**. The waiting files are listed under **Not written**, one group per source folder, with **Approve** per file and **Approve all** per folder. An approval is stored on this device and holds for exactly that content of the source file; a later change without a new command is mirrored without asking. An approval does not overwrite a version that differs in the vault; the next sync treats such a file like any other. New setting **Always copy files with new commands**, off by default.
