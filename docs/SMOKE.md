@@ -104,3 +104,13 @@ Stand: App aus obsidian-kit 562709ef (code-kit 0.131.0) auf einem Wegwerf-Baum, 
 - PS3, PS4: Pseudonymizer bereit, bekannte Namen stehen als Platzhalter im Vault; „Gespiegelte Dateien erneut prüfen“ erfasst später gelernte Namen. Die PS-Punkte brauchen `PSEUDONYMIZER_DIR` mit gebautem Plugin beim `--setup`. Kein Sprachmodell.
 
 Zwei Fallen im Treiber: `pollUntil` wartet nicht auf ein Promise (eine `async`-Bedingung ist sofort wahr), und `transform` mit `interactive: false` legt keine neuen Werte an (`deferred`).
+
+## Nachtrag 2026-12-30: neue Befehle, CLI, Einstellungsdatei, Pseudonymizer (V1 bis V6, Einstellungsdatei 1 bis 8), noch nicht gefahren
+
+Die Punkte sind geschrieben und typgeprüft, aber noch nicht gegen ein Obsidian gefahren; sie setzen das Vendoring von obsidian-kit 0.173.0 voraus. `--nur-neu` fährt nur Punkt 0 und diese 14 Punkte, alle anderen zählen als übersprungen. Gegenprobe gegen den Release 0.8.0: dessen `main.js` mit `--setup --mutiertes-main <datei>` einlegen, dann `--nur-neu --mutiert`. Erwartet rot: V1 bis V6 und Einstellungsdatei 2 bis 6; grün: 1, 7 und 8.
+
+- `V1`, `V2` Eine Datei mit neuem Befehl wartet; „Approve“ schreibt genau sie byte-gleich.
+- `V3` Ein Steuerzeichen aus einem Dateinamen steht in der CLI-Antwort als Ersatzzeichen.
+- `V4` Ist `data.json` schreibgeschützt, erscheint der Hinweis, dass nicht gespeichert wurde.
+- `V5`, `V6` Mit einer Attrappe an der Stelle des Pseudonymizers: Die Vorschau nennt den wartenden Zustand, und die Anfrage trägt `acceptSpaced`.
+- `Einstellungsdatei 1` bis `8` Zentraler Baustein `tools/obsidian-cdp/einstellungsdatei.ts`.

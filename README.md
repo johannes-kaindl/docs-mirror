@@ -22,6 +22,7 @@ The plugin is desktop-only because it reads the source folders with Node.js. On 
 - Overwrites files you edited in the vault with the source version. A run that waits for confirmation lists them as "edited in the vault"; a run without other reasons overwrites them directly.
 - Refuses to delete anything when the source root is missing or yields no files.
 - Asks for confirmation before a run with one of five reasons: the first run; many deletions (threshold); settings changed since the last run; the mirrored size exceeds the total size limit; conflicts. Conflicts are overwritten only when you tick them, and case and type conflicts are never overwritten. Details: [Sync plan reference](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-plan.md) and [What does a conflict mean](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/how-to-conflicts.md).
+- Holds back a Markdown file that brings a new command of the form `<% … %>` (a plugin such as Templater can run it) until you approve it in the sidebar, per file or per source folder.
 - Skips symbolic links, hidden (dot) folders unless you include them, files above the size limit, and file types you did not list.
 - Writes each file through a temporary file, so no file is ever left half-written; an interrupted replacement can leave a file missing until the next run restores it.
 
@@ -72,7 +73,7 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 |---|---|---|
 | `docs-mirror:status` | `format=json` | Reads: the state (as in the sidebar), whether this device has a source folder, whether a plan is waiting and why, the counts of the last run, the number of mirrored files and selected settings. The source folder itself is not shown |
 | `docs-mirror:plan` | `limit=` (paths per group, default 50), `format=json` | Reads: the sync plan that waits for confirmation, with its reasons and the paths relative to the source folder. No waiting plan, or a run under way: an empty answer that says so |
-| `docs-mirror:sync` | `delete=true` (required), `dry-run`, `format=json` | Starts a run like **Sync now** and answers as soon as it has started. A run that needs confirmation writes nothing; the plan waits |
+| `docs-mirror:sync` | `delete=true` (required), `dry-run`, `format=json` | Starts a run like **Sync now** and answers as soon as it has started. A run that needs confirmation writes nothing; the plan waits. A file that brings a new command is not written until you approve it in the sidebar |
 | `docs-mirror:cancel` | `dry-run`, `format=json` | Tells a running sync to stop, like the **Cancel** button. Without a run, or when the run was already told to stop, it answers `unchanged` |
 
 Running a waiting plan is not available on the command line: it stays in the app. Setting the source folder stays in the settings.
@@ -129,8 +130,11 @@ All settings are in Settings → Docs Mirror. The source root is stored per devi
 - **Total size limit:** a run that would leave more data in the vault than this asks for confirmation first. Given in megabytes. Default: 1000 MB (1 GB).
 - **Confirmation threshold:** a run that deletes at least this many files, and at least a fifth of the mirrored files, asks for confirmation first. Default: 20 files. The one-fifth share is fixed and not adjustable.
 - **Dot folders:** include folders whose names start with a dot. Off by default.
-- **Pseudonymize:** replaces personal data in Markdown files with placeholders while mirroring. Needs the Pseudonymizer plugin in this vault. **Off** (default) copies files as they are. **If available** writes plain text while Pseudonymizer is not ready. **Required** writes only checked Markdown files: attachments, and files where a known name would remain, are not mirrored. Nothing in code, comments, links, URLs, tags or property names is replaced, and a name that no rule detects cannot be found. A file that waits for review shows a **Review** button in the sidebar: it opens the Pseudonymizer review window for that file and writes it afterwards.
+- **Pseudonymize:** replaces personal data in Markdown files with placeholders while mirroring. Needs the Pseudonymizer plugin in this vault. **Off** (default) copies files as they are. **If available** writes plain text if Pseudonymizer is missing, not set up or locked; while it cannot read its own settings, Markdown files wait for a later sync. **Required** writes only checked Markdown files: attachments, and files where a known name would remain, are not mirrored. Nothing in code, comments, links, URLs, tags or property names is replaced, and a name that no rule detects cannot be found. A file that waits for review shows a **Review** button in the sidebar: it opens the Pseudonymizer review window for that file and writes it afterwards.
+- **Always copy files with new commands:** off by default. When off, a Markdown file that brings a command of the form `<% … %>` which the vault copy does not hold yet is listed under **Not written** and written only after **Approve** (per file) or **Approve all** (per source folder). The approval is stored on this device and holds for exactly that content.
 - **Sync when the vault starts:** run a sync two seconds after the workspace is ready. Off by default. If the run needs confirmation, it waits in the sidebar and shows a notice instead of a dialog. The start run is skipped silently if a run, a confirmation or a waiting plan already exists. Every setting in detail: [Settings reference](https://github.com/johannes-kaindl/docs-mirror/blob/main/docs/reference-settings.md).
+
+If the settings file of the plugin (`data.json`) cannot be read, the plugin does not start with default settings: a notice says so and offers to start over, and the command **Check settings file** shows it again.
 
 ## How it works
 

@@ -21,6 +21,8 @@ Docs Mirror is a desktop-only plugin that works with files on the local machine:
 - **Writes mirrored files only into its own mirror vault**, through the Obsidian vault API, plus its own settings.
 - **Deletes only files it mirrored itself**, tracked in its record. A file it did not create is overwritten only if it stands where a source file belongs and you tick that conflict in the plan; files that exist only in the vault are never touched.
 - **Safeguards:** the first run and runs that delete many files ask for confirmation first. Nothing is deleted when a source folder is unreachable or empty. An aborted run leaves no half-written file behind.
+- **New commands need approval.** A Markdown file that brings a command of the form `<% … %>` which the vault copy does not hold yet is written only after you approve that exact content, unless you turn on **Always copy files with new commands**.
+- **A settings file that cannot be read** is left as it is; the plugin does not start with default settings instead.
 - **No network access.** The plugin makes no outbound requests.
 - **No telemetry, no analytics, no remote logging.**
 

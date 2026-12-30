@@ -12,7 +12,7 @@ At the top of the page, a help row has the buttons **Open documentation** (Dokum
 
 ## Where the values live
 
-The source root is stored on this device only, together with the record of mirrored files, the settings fingerprint and the last run. It never reaches another device. The other settings are stored in the plugin's `data.json`.
+The source root is stored on this device only, together with the record of mirrored files, the settings fingerprint and the last run. It never reaches another device. The other settings are stored in the plugin's `data.json`. If that file cannot be read (half written, empty, damaged), the plugin does not start: the file stays as it is, a notice offers **Start over with default settings** (the damaged file is kept under another name; pseudonymization is then off and patterns and limits have their defaults), and the command **Check settings file** (Einstellungsdatei prüfen) shows the notice again. As soon as a readable version arrives, the plugin starts by itself.
 
 ## Settings
 
@@ -27,13 +27,14 @@ The source root is stored on this device only, together with the record of mirro
 | **Confirmation threshold** (Schwelle für Bestätigung) | 20 files | A run asks for confirmation if it deletes at least this many files and, in addition, at least 20 percent of the files the plugin has recorded for this device. The 20 percent are fixed. A whole number from 1. |
 | **Dot folders** (Punkt-Ordner) | off | Include folders whose names start with a dot. Files whose names start with a dot are not affected by this setting. |
 | **Pseudonymize** (Pseudonymisieren) | Off | Replaces personal data in Markdown files with placeholders, using the Pseudonymizer plugin in this vault. See [Pseudonymize](#pseudonymize). |
+| **Always copy files with new commands** (Dateien mit neuen Befehlen immer kopieren) | off | Off: a Markdown file that brings a command of the form `<% … %>` which the vault copy does not hold yet waits for your approval (see [Files that wait](reference-plan.md#files-that-wait)). On: it is written like any other file, and a plugin such as Templater in the vault can run the command. |
 | **Sync when the vault starts** (Beim Vault-Start synchronisieren) | off | Runs a sync 2,000 milliseconds after the workspace is ready. The switch is read when the plugin loads, so a change counts from the next start. A run that needs confirmation waits in the sidebar and shows a notice; the plugin never opens a dialog at start. The start run is skipped without a message if a run, a confirmation or a waiting plan already exists. A successful start run is silent. |
 
 ## Pseudonymize
 
 The values are **Off** (Aus), **If available** (Wenn verfügbar) and **Required** (Verlangt).
 
-- **If available:** while Pseudonymizer is missing, not set up or locked, Markdown files are written as plain text.
+- **If available:** while Pseudonymizer is missing, not set up or locked, Markdown files are written as plain text. While it cannot read its own settings, they wait for a later sync.
 - **Required:** only checked Markdown files are written. Files that are not Markdown (attachments) are not mirrored, and neither is a file in which a known name or an open finding stays in code, comments, links, tags or property names, or in its path. While Pseudonymizer is not ready, no Markdown file is written.
 - A file with a finding that is not yet decided in Pseudonymizer is held back and shown in the sidebar.
 - Nothing in code, comments, links, URLs, tags or property names is replaced. A name that no rule detects cannot be found.

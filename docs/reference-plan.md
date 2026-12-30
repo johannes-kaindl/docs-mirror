@@ -37,6 +37,14 @@ A file leaves the scan, and a recorded vault copy becomes a deletion, when it is
 
 Conflicts you do not tick count as skipped. See [What does a conflict mean](how-to-conflicts.md).
 
+## Files that wait
+
+After a run, **Not written** (Nicht geschrieben) lists the files the run held back. They are tried again at the next run.
+
+A Markdown file waits for approval if the text to be written brings a command of the form `<% … %>` that the vault copy does not hold yet; every `<%` counts, also one that is never closed. The sidebar shows one group per source folder with **Approve** (Freigeben) per file and **Approve all** (Alle freigeben). An approval is stored on this device and holds for exactly that content of the source file; a later change without a new command is mirrored without asking. It does not overwrite a version that differs in the vault. With **Always copy files with new commands** nothing waits for this reason.
+
+Files held back by the Pseudonymizer are listed in the same place, see [Settings reference](reference-settings.md#pseudonymize).
+
 ## Reasons for confirmation
 
 A run waits for confirmation if at least one of these five reasons applies. The sidebar shows the plan and the reasons, **Run plan** (Plan ausführen) opens the dialog "Run the plan?" (Plan ausführen?), and only the button in the dialog writes. **Cancel** (Abbrechen) in the dialog writes nothing and the plan keeps waiting.
@@ -78,6 +86,7 @@ The **Last run** (Letzter Lauf) card shows the time and these counters. The card
 | Deleted (Gelöscht) | Files deleted from the vault. |
 | Overwritten (Überschrieben) | Conflicts you ticked and the run overwrote. |
 | Skipped (Übersprungen) | Files the scan left out (symbolic links, files above the size limit, file types not listed) and conflicts that were not overwritten. |
+| New commands, not written (Neue Befehle, nicht geschrieben) | Files that wait for approval. Shown only if there are any. |
 | Errors (Fehler) | Files that failed, for example because the source file changed during the run. They are tried again at the next run. |
 
 ## Status words

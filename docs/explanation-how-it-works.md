@@ -49,6 +49,8 @@ It never touches:
 - The vault does not grow unnoticed. The plan always shows how large the vault would be afterwards, and the total size limit asks before the mirror exceeds it. Obsidian Sync has a storage quota; check the size before you connect a large source.
 - No half-written file. The plugin writes each file to a temporary file in the plugin's folder, reads it back and compares it with the source bytes, and only then replaces the target. If the replacement itself fails, the file is missing, never half written, and the next run writes it again as new. A source file that changes during the run is reported as an error and skipped.
 - Cancelling is safe. The file being written is finished, the next one is not started, and the record keeps what was written.
+- Commands do not arrive unasked. A plugin such as Templater in the vault can run `<% … %>`, so a file that brings such a command for the first time waits for your approval.
+- A settings file that cannot be read is not replaced by defaults: the plugin waits until it is readable or you decide to start over.
 
 ## What is measured, and what is not
 

@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- **New commands wait for your approval.** A Markdown file that brings a command of the form `<% … %>` which the copy in the vault does not hold yet is not written until you approve it, because a plugin such as Templater in the vault can run it. This applies to every sync (button, start of the vault, command line) and to **Review**. The waiting files are listed under **Not written**, one group per source folder, with **Approve** per file and **Approve all** per folder. An approval is stored on this device and holds for exactly that content of the source file; a later change without a new command is mirrored without asking. An approval does not overwrite a version that differs in the vault; the next sync treats such a file like any other. New setting **Always copy files with new commands**, off by default.
+- A settings file (`data.json`) that cannot be read (half written, empty, damaged) stays as it is, and the plugin does not start with default settings, under which **Pseudonymize** is off. A notice offers **Start over with default settings**, which keeps the damaged file under another name; the command **Check settings file** shows the notice again. As soon as a readable version arrives, the plugin starts by itself.
+- Answers of the command line show a control character from a file name as a replacement character (`format=json`: escaped), so it does not act on the terminal.
+- While the Pseudonymizer cannot read its own settings, Markdown files wait for a later sync, also with **If available**, and the sync plan and the notice say why.
+
+### Fixed
+
+- Saved settings are read back. If a change did not reach the file, it is tried again, and then a notice says so. A notice also says when settings from another device replaced a change that had not reached the file.
+- With a Pseudonymizer version that supports it, a value that is joined to a word or an underscore gets a space next to its placeholder, so that revealing finds the placeholder again.
+
 ## [0.8.0] — 2026-12-25
 
 ### Added
