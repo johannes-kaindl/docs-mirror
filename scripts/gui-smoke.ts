@@ -581,8 +581,11 @@ async function punkteNeu(cdp: Cdp, port: number, basePath: string, configDir: st
   const klickeUndSpeichere = async (ausdruck: string): Promise<{ ok: boolean; hinweis: string }> => {
     const r = await klicke(cdp, ausdruck);
     if (r.ok) {
+      // Erst wenn das Umbenennen der alten Datei und der Start durch sind, liest der Prüfbaustein (exists, dann read) wieder gefahrlos.
+      await sleep(1500);
       await pollUntil<boolean>(cdp, `return ${P}?.settings ? true : null;`, 8000, 250).catch(() => null);
       await cdp.evaluate(`const p = app.plugins.plugins[${q(PLUGIN_ID)}]; if (p?.controller?.settings) await p.saveData(p.controller.settings); return true;`);
+      await sleep(1500);
     }
     return r;
   };
